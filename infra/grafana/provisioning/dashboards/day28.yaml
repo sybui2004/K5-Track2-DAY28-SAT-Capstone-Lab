@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: day28
+    type: file
+    allowUiUpdates: false
+    options: { path: /dashboards }

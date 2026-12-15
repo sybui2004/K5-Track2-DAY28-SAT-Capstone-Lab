@@ -1,0 +1,12 @@
+# CP4 · 2026-12-15 15:30:11 +0700
+[ĐẠT] Ba MCP server: đủ 8 công cụ; thiếu hoặc sai JWT -> 401 (0.1s)
+[ĐẠT] LiteLLM /mcp gộp đủ 8 công cụ, có tiền tố tên server (0.4s)
+[ĐẠT] Khóa research-agent chỉ thấy mcp_knowledge (0.2s)
+[ĐẠT] viewer gọi read_erp bị MCP server từ chối, cả gọi thẳng lẫn qua LiteLLM; analyst được (0.2s)
+[ĐẠT] query_gold qua gateway khớp pipeline; tài liệu lọc theo vai trò (1.3s)
+    -> R-260339903831
+[ĐẠT] create_credit_request gọi 2 lần cùng khóa -> 1 dòng; khách lạ -> lỗi, 0 dòng (1.6s)
+[ĐẠT] A2A: agent card công khai; gửi tác vụ không token hoặc sai token -> 401 (0.0s)
+    -> Điều kiện nâng hạn mức tín dụng gồm ba yêu cầu: có ít nhất 5 đơn hàng đã thanh toán trong 90 ngày gần nhất, đang ở trạng thái active, và không có khoản quá hạn nào [DOC-CREDIT-01]. Mỗi lần nâng không vượt quá 30% hạn mức hiện tại [DOC-CREDIT-01]. Hạn mức sau khi nâng không được vượt trần của phân khúc: sme tối đa 400 triệu đồng, mid tối đa 2 tỷ đồng, enterprise tối đa 10 tỷ đồng, không có ngoại lệ ở cấp phòng kinh doanh [DOC-CREDIT-02].
+[ĐẠT] A2A: có token -> completed, artifact answer có trích [DOC-...] và sources (2.8s)
+# 8/8 đạt

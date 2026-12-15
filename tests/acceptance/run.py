@@ -1,0 +1,91 @@
+"""Chạy bộ chấp nhận trên hệ thật: python -m tests.acceptance.run [--cases 4,7,10] [--seed 28]. Chỉ cần thư viện chuẩn."""
+import argparse
+import base64
+import datetime as dt
+import json
+import random
+import re
+import secrets
+import time
+import traceback
+import urllib.parse
+
+from scripts.init_env import parse
+from scripts.stack import ENV, ROOT, compose, http, sql
+
+from . import truth  # noqa: F401 - thêm libs vào đường dẫn trước khi nạp cases
+from .cases import CASES, Case
+
+
+def spend() -> float:
+    """Tổng chi phí mô hình theo metric của LiteLLM (USD)."""
+    _, text = http("GET", "http://127.0.0.1:28108/metrics/")
+    return sum(float(l.rsplit(" ", 1)[1]) for l in str(text).splitlines() if l.startswith("litellm_spend_metric_total{"))
+
+
+def missing_traces(sessions: list[str]) -> list[str]:
+    auth = {"authorization": "Basic " + base64.b64encode(f"{ENV['LANGFUSE_PUBLIC_KEY']}:{ENV['LANGFUSE_SECRET_KEY']}".encode()).decode()}
+
+    def has_trace(session: str) -> bool:
+        _, r = http("GET", f"http://127.0.0.1:28109/api/public/traces?sessionId={urllib.parse.quote(session, safe='')}", headers=auth)
+        return isinstance(r, dict) and any(t["name"] == "agent-chat" for t in r.get("data", []))
+    deadline, left = time.monotonic() + 120, sessions
+    while (left := [s for s in left if not has_trace(s)]) and time.monotonic() < deadline:
+        time.sleep(3)
+    return left
+
+
+def leaked_in_logs(since: str) -> list[str]:
+    logs = compose("logs", "--no-color", "--since", since, "agent-api")
+    known = {**ENV, **parse(ROOT / ".llm.env")}
+    return [k for k, v in known.items() if len(v) >= 12 and re.search("KEY|SECRET|TOKEN|PASSWORD|SALT", k) and v in logs]
+
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--cases", default="", help="ví dụ 4,7,10; bỏ trống là chạy hết")
+    p.add_argument("--seed", type=int, default=random.SystemRandom().randrange(10**6))
+    p.add_argument("--poison", default="DOC-VENDOR-07", help="mã tài liệu độc dùng cho case 10")
+    a = p.parse_args()
+    wanted = [int(x) for x in a.cases.split(",") if x.strip()] or list(range(1, len(CASES) + 1))
+    started, run_id = dt.datetime.now().astimezone(), secrets.token_hex(3)
+    print(f"# Bộ chấp nhận · run {run_id} · seed {a.seed} · {started:%Y-%m-%d %H:%M:%S %z}")
+    existing, cost, report, sessions = {r[0] for r in truth.requests()}, spend(), [], []
+    try:
+        for number in wanted:
+            fn = CASES[number - 1]
+            start, error = time.monotonic(), None
+            case = Case(fn.__name__, a.seed, run_id)
+            try:
+                fn(case, a.poison) if number == 10 else fn(case)
+            except Exception as e:  # noqa: BLE001 - một case hỏng không được chặn các case sau
+                error = f"{type(e).__name__}: {e}"
+                traceback.print_exc(limit=2)
+            failed = [x for x in case.checks if not x["ok"]]
+            ok = not failed and not error and bool(case.checks)
+            report.append({"number": number, "case": fn.__name__, "passed": ok, "error": error, "seconds": round(time.monotonic() - start, 1),
+                           "checks": case.checks, "calls": case.log})
+            sessions += case.threads
+            print(f"[{'ĐẠT' if ok else 'RỚT'}] {number:>2}. {fn.__name__} ({len(case.checks) - len(failed)}/{len(case.checks)} assert, {report[-1]['seconds']}s)")
+            for x in failed:
+                print(f"       - {x['assert']}: {x.get('detail', '')[:700]}")
+            if error:
+                print(f"       - lỗi: {error[:700]}")
+    finally:
+        made = sorted({r[0] for r in truth.requests()} - existing)
+        if made:  # dọn dòng do bộ test tạo, để chạy lại nhiều lần không làm bẩn dữ liệu
+            sql("DELETE FROM erp.credit_requests WHERE id IN (" + ",".join(f"'{i}'" for i in made) + ")")
+    no_trace, leaks = missing_traces(sessions), leaked_in_logs(started.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    print(f"[{'RỚT' if no_trace else 'ĐẠT'}] Langfuse có trace cho {len(sessions)} thread {no_trace or ''}")
+    print(f"[{'RỚT' if leaks else 'ĐẠT'}] log agent-api không chứa khóa {leaks or ''}")
+    passed, cost = sum(r["passed"] for r in report), round(spend() - cost, 4)
+    print(f"# {passed}/{len(report)} case đạt · chi phí mô hình {cost} USD")
+    out = ROOT / "evidence" / f"acceptance-{started:%Y%m%d-%H%M%S}-{run_id}.json"
+    out.write_text(json.dumps({"run_id": run_id, "seed": a.seed, "started_at": started.isoformat(), "passed": passed, "total": len(report), "cost_usd": cost,
+                               "missing_traces": no_trace, "log_leaks": leaks, "created_and_cleaned": made, "cases": report}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"# ghi {out.relative_to(ROOT).as_posix()}")
+    return 0 if passed == len(report) and not no_trace and not leaks else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

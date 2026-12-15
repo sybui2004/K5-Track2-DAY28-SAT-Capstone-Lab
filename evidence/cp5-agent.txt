@@ -1,0 +1,11 @@
+# CP5 · 2026-12-15 15:30:17 +0700
+[ĐẠT] Đăng nhập đúng -> token; sai -> 401; không token -> 401 (0.0s)
+[ĐẠT] /tools/call: viewer gọi read_erp -> 403, read_crm -> 200; công cụ lạ -> 404 (1.4s)
+    -> Khách C-1169 — Công ty Cổ phần Công nghệ Cửu Long (vùng Hải Phòng, phân khúc mid): hạn mức tín dụng hiện tại 500.000.000 VND.
+[ĐẠT] Nhớ khách hàng sau khi khởi động lại agent-api (13.4s)
+    -> [['R-80058988029', 'submitted']] | Yêu cầu nâng hạn mức 20.442.900 VND cho khách C-1011 (lý do: mở rộng kinh doanh) đã bị người duyệt từ chối. Không có yêu cầu nào được ghi vào ERP, nên không có 
+[ĐẠT] Duyệt người: viewer 403, analyst duyệt -> 1 dòng; gửi lại -> cùng mã; từ chối -> 0 dòng (11.4s)
+    -> {'kernel': '6.18.58.1-microsoft-standard-WSL2', 'runtime': 'runc'}
+    -> Đã chạy nhưng không lấy được mã trạng thái HTTP: sandbox không có mạng nên yêu cầu tới http://example.com thất bại với lỗi `URLError [Errno -3] Temporary failure in name resolution` (không phân giải đ
+[ĐẠT] Sandbox: tính đúng; gọi mạng thất bại và agent nói thật (6.0s)
+# 5/5 đạt

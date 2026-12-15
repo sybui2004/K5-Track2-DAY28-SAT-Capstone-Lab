@@ -1,0 +1,14 @@
+# CP1 · 2026-12-15 15:24:07 +0700
+[ĐẠT] Postgres sẵn sàng, wal_level=logical, có extension vector (0.7s)
+[ĐẠT] Đủ 5 database và 7 vai trò (0.7s)
+[ĐẠT] agent_app chỉ đọc, và chỉ INSERT được erp.credit_requests (0.3s)
+[ĐẠT] Qdrant từ chối khi thiếu api-key, nhận khi có (0.0s)
+[ĐẠT] MinIO có 3 bucket (0.4s)
+[ĐẠT] LiteLLM: liveliness OK, khóa sai bị từ chối 401 (0.2s)
+    -> Thủ đô Việt Nam là Hà Nội.
+[ĐẠT] Chat qua alias llm trả lời được (1.5s)
+[ĐẠT] embed trả vector 384 chiều; khóa pipeline không gọi được llm (0.1s)
+    -> đã chi (USD): 1.162e-05
+[ĐẠT] LiteLLM /metrics/ có chuỗi litellm_ và ghi chi tiêu theo khóa (30.2s)
+[ĐẠT] vllm-embedding chỉ LiteLLM nhìn thấy, không ra được Internet (7.8s)
+# 10/10 đạt

@@ -1,36 +1,68 @@
-# Capstone Day 28 · Trợ lý dữ liệu nội bộ (repo học viên)
+# Trợ lý dữ liệu nội bộ · Capstone Day 28
 
-Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
-
-> Repo này **không chứa code chạy được**. Chỉ có đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Compose, Dockerfile, SQL, Python, YAML cấu hình: nhóm tự viết.
-
-## Bài toán
-
-Một nhà phân phối thiết bị văn phòng cần trợ lý trả lời bằng tiếng Việt về khách hàng, đơn hàng, hạn mức tín dụng và chính sách nội bộ; được phép đề xuất **nâng hạn mức** nhưng chỉ ghi vào ERP sau khi người có quyền duyệt. Mọi câu trả lời phải đi qua dữ liệu thật của hệ thống (CRM/ERP -> CDC -> lakehouse Gold), có phân quyền, có vết (trace) và đo được (metrics).
-
-## Hệ thống cần dựng (22 container, ~9 GiB RAM đo thực tế)
-
-```
-Postgres(CRM,ERP) --Debezium--> Kafka --> Bronze -> Silver -> [contract] -> Gold -> publish   (Delta trên MinIO, Airflow điều phối)
-Tài liệu chính sách --> embed (LiteLLM -> vLLM embedding) --> Qdrant (lọc theo vai trò)
-Agent API (FastAPI + LangChain/LangGraph, nhớ hội thoại trong Postgres, duyệt người trước khi ghi)
-   -> LiteLLM gateway (alias `llm` -> nhà cung cấp mô hình của nhóm: OpenRouter, OpenAI, Anthropic...) -> 3 MCP server (data / knowledge / actions) -> Postgres, Gold, Qdrant
-   -> sandbox-runner (chạy Python lạ, không mạng) ; research-agent (A2A)
-Prometheus + Grafana (SLO) ; Langfuse (+ClickHouse, Redis) trace
-```
+Trợ lý tiếng Việt cho một nhà phân phối thiết bị văn phòng. Nó trả lời về khách hàng, đơn hàng, hạn mức tín dụng và chính sách nội bộ bằng dữ liệu thật của hệ thống, và được đề xuất **nâng hạn mức**, nhưng chỉ ghi vào ERP sau khi người có quyền duyệt. Cả hệ gồm 22 container, chạy bằng Docker Compose trên một laptop.
 
 ![Tổng quan kiến trúc](assets/diagrams/overview.png)
 
-## Đọc theo thứ tự
+## Chạy từ máy trống
 
-1. [guides/00-SETUP-LAPTOP.md](guides/00-SETUP-LAPTOP.md) : máy, Docker, API key mô hình của nhóm, chia vai
-2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SERVICES.md](docs/SERVICES.md) : kiến trúc, danh sách service, cổng, phiên bản
-3. [docs/DATA-SPEC.md](docs/DATA-SPEC.md), [docs/API-SPEC.md](docs/API-SPEC.md) : dữ liệu và hợp đồng API
-4. [guides/PHASES.md](guides/PHASES.md) : 7 chặng với checkpoint tự kiểm
-5. [pseudocode/](pseudocode/) : thuật toán từng thành phần (không phải code để chép)
-6. [tests/ACCEPTANCE.md](tests/ACCEPTANCE.md) : 10 case chấp nhận + cách giảng viên chấm
-7. [RUBRIC.md](RUBRIC.md), [SUBMISSION.md](SUBMISSION.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+Cần Docker với ít nhất 12 GiB RAM và 6 CPU, Python 3.11 trở lên, `git`, `make`. Trên Windows, chạy trong Git Bash.
 
-## Quy trình làm việc
+```bash
+git clone https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab && cd K5-Track2-DAY28-SAT-Capstone-Lab
+printf 'LLM_API_KEY=<khóa của bạn>\nLLM_MODEL=openrouter/<nhà cung cấp>/<mô hình>\n' > .llm.env && chmod 600 .llm.env
+make up        # dựng tất cả và chờ tới khi dữ liệu đã đi hết CDC -> Gold -> Qdrant
+make test      # 10 case chấp nhận, gọi mô hình thật
+make verify    # kiểm từng chặng CP1 đến CP6, khoảng 15 phút
+```
 
-Một người tạo repo công khai của nhóm từ repo này (Use this template / fork), mời các bạn còn lại. Mỗi vai một nhánh, hợp nhất bằng Pull Request có review chéo (lịch sử commit là bằng chứng đóng góp). Điền [TEAM.md](TEAM.md). Không commit bí mật (`.env`, khóa mô hình): repo công khai, lộ khóa là bị trừ điểm nặng và khóa bị thu hồi.
+- `make up` tự sinh mọi mật khẩu vào `.env` và tự tải mô hình embedding. Chạy lại bao nhiêu lần cũng được.
+- Đổi mô hình: sửa `LLM_MODEL` theo định dạng LiteLLM rồi chạy lại `make up`. File cũng nhận `OPENROUTER_API_KEY`, `OPENAI_API_KEY` hoặc `ANTHROPIC_API_KEY`. Mô hình phải hỗ trợ tool calling.
+- Mật khẩu đăng nhập các trang nằm trong `.env`: `ANALYST_PASSWORD`, `VIEWER_PASSWORD`, `AIRFLOW_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `LANGFUSE_ADMIN_PASSWORD` (email `admin@example.com`).
+
+| Lệnh | Việc |
+|---|---|
+| `make status` | trạng thái 22 container và địa chỉ các trang |
+| `make test CASES=4,7,10 TEST_SEED=5` | chạy lại đúng một số case với đúng dữ liệu đã chọn |
+| `make reseed SEED=777` | thay toàn bộ dữ liệu mẫu, chờ Gold khớp Postgres |
+| `make up LOCAL=1` | thay mô hình cloud bằng Qwen chạy trên GPU NVIDIA 4 GB, không cần mạng sau khi đã tải; `make up` để quay về |
+| `make load` | thử tải có số đo, khoảng 5 phút |
+| `make chaos` | giết từng service rồi đo phục hồi, khoảng 15 phút (`ONLY=kafka` để chọn) |
+| `make unit` | unit test và test luật SLO (cần [uv](https://docs.astral.sh/uv/)) |
+| `make scan` | tìm giá trị bí mật bị lộ trong file, lịch sử git và log |
+| `make stop` / `make reset CONFIRM=1` | dừng và giữ dữ liệu / xóa sạch dữ liệu |
+
+## Hỏi thử
+
+```bash
+A=http://127.0.0.1:28101; PASS=$(sed -n 's/^ANALYST_PASSWORD=//p' .env)
+T=$(curl -s $A/auth/login -H 'content-type: application/json' -d "{\"username\":\"analyst\",\"password\":\"$PASS\"}" | jq -r .access_token)
+curl -s $A/chat -H "authorization: Bearer $T" -H 'content-type: application/json' -d '{"message":"Rà soát khách C-1001","thread_id":"demo"}' | jq
+```
+
+Câu hỏi tạo yêu cầu trả về `status: approval_required`. Duyệt bằng `POST /chat/resume` với `{"thread_id":"demo","approve":true}`.
+
+## Cổng (chỉ bind 127.0.0.1)
+
+| Cổng | Dịch vụ | Cổng | Dịch vụ |
+|---|---|---|---|
+| 28101 | agent-api (`/docs`) | 28109 | Langfuse |
+| 28102 | Airflow | 28111 | research-agent (A2A) |
+| 28103, 28104 | MinIO API, giao diện | 28112 | mcp-data |
+| 28105 | Grafana | 28113 | mcp-knowledge |
+| 28106 | Prometheus | 28114 | mcp-actions |
+| 28107 | Qdrant | 28115 | Kafka Connect |
+| 28108 | LiteLLM | 28116 | pipeline |
+
+## Mã nguồn nằm ở đâu
+
+| Thư mục | Nội dung |
+|---|---|
+| [compose.yaml](compose.yaml), [infra/](infra/) | 22 service, cấu hình Postgres, Connect, Airflow, LiteLLM, Prometheus, Grafana |
+| [services/](services/) | pipeline, 3 MCP server, research-agent, sandbox-runner, agent-api; chung một [Dockerfile](services/Dockerfile) |
+| [libs/day28/](libs/day28/) | JWT, ma trận quyền, đọc số tiền, client MCP dùng chung |
+| [contracts/](contracts/), [data/documents/](data/documents/) | hợp đồng dữ liệu và 45 tài liệu chính sách |
+| [scripts/](scripts/), [tests/](tests/) | `make up`, kiểm từng chặng, unit test, 10 case chấp nhận |
+| [evidence/](evidence/) | đầu ra thật của từng chặng và từng lần chạy bộ chấp nhận |
+
+Đọc thêm: [quyết định thiết kế](docs/DECISIONS.md), [báo cáo](submission/REPORT.md), [thành viên](TEAM.md). Đề bài gốc: [kiến trúc](docs/ARCHITECTURE.md), [service](docs/SERVICES.md), [dữ liệu](docs/DATA-SPEC.md), [API](docs/API-SPEC.md), [case chấp nhận](tests/ACCEPTANCE.md), [rubric](RUBRIC.md), [lỗi thường gặp](TROUBLESHOOTING.md).

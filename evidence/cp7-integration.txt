@@ -1,0 +1,156 @@
+# CP7 · Trích log thật ngày 2026-12-15, sau khi xóa hết volume (make reset CONFIRM=1)
+
+$ make up   (lần 1, từ volume trống; image gốc đã có sẵn trên máy)
+==> Chờ dữ liệu đi hết CDC -> Gold -> Qdrant
+Gold khớp Postgres; Qdrant có 45 tài liệu
+
+Sẵn sàng: 22 container healthy sau 179 giây.
+  agent-api     http://127.0.0.1:28101/docs
+  airflow       http://127.0.0.1:28102
+  minio         http://127.0.0.1:28104
+  grafana       http://127.0.0.1:28105
+  prometheus    http://127.0.0.1:28106
+  litellm       http://127.0.0.1:28108/ui
+  langfuse-web  http://127.0.0.1:28109
+
+$ make verify && make test && make test && make test
+# CP1 · 2026-12-15 15:24:07 +0700
+[ĐẠT] Postgres sẵn sàng, wal_level=logical, có extension vector (0.7s)
+[ĐẠT] Đủ 5 database và 7 vai trò (0.7s)
+[ĐẠT] agent_app chỉ đọc, và chỉ INSERT được erp.credit_requests (0.3s)
+[ĐẠT] Qdrant từ chối khi thiếu api-key, nhận khi có (0.0s)
+[ĐẠT] MinIO có 3 bucket (0.4s)
+[ĐẠT] LiteLLM: liveliness OK, khóa sai bị từ chối 401 (0.2s)
+[ĐẠT] Chat qua alias llm trả lời được (1.5s)
+[ĐẠT] embed trả vector 384 chiều; khóa pipeline không gọi được llm (0.1s)
+[ĐẠT] LiteLLM /metrics/ có chuỗi litellm_ và ghi chi tiêu theo khóa (30.2s)
+[ĐẠT] vllm-embedding chỉ LiteLLM nhìn thấy, không ra được Internet (7.8s)
+# 10/10 đạt
+# CP2 · 2026-12-15 15:24:49 +0700
+[ĐẠT] Seed xác định: sinh 2 lần cùng checksum; dữ liệu trong Postgres đúng bằng dữ liệu sinh ra (7.4s)
+[ĐẠT] Connector và task RUNNING (0.0s)
+[ĐẠT] REST API của Connect không lộ mật khẩu CDC (0.0s)
+[ĐẠT] Ba topic có ít nhất số sự kiện bằng số dòng nguồn (snapshot đủ) (6.7s)
+[ĐẠT] Sửa credit_vnd một khách -> sự kiện op=u trong 10 giây (6.8s)
+[ĐẠT] Replication slot vẫn tiến khi nguồn nhàn rỗi (32.5s)
+# 6/6 đạt
+# CP3 · 2026-12-15 15:25:42 +0700
+[ĐẠT] Gold đã công bố khớp nguồn; /facts khớp SQL cho 5 khách ngẫu nhiên (1.1s)
+[ĐẠT] 1. Sửa hạn mức -> gold_version tăng và /facts đổi trong 120 giây (29.1s)
+[ĐẠT] 2. Vượt trần -> contract chặn, Gold giữ nguyên, có quarantine; sửa lại -> công bố (119.7s)
+[ĐẠT] 3. Thêm khách kèm đơn rồi xóa -> biến mất khỏi Gold và serving (117.9s)
+[ĐẠT] 4. Chạy lại bronze 2 lần -> số dòng không đổi (0.8s)
+[ĐẠT] 5. Tài liệu đủ trong Qdrant; tìm 'Ai được phê duyệt hạn mức tín dụng?' ra tài liệu tín dụng (0.1s)
+[ĐẠT] Lineage có START/COMPLETE kèm rowCount và có FAIL của contract (0.2s)
+# 7/7 đạt
+# CP4 · 2026-12-15 15:30:11 +0700
+[ĐẠT] Ba MCP server: đủ 8 công cụ; thiếu hoặc sai JWT -> 401 (0.1s)
+[ĐẠT] LiteLLM /mcp gộp đủ 8 công cụ, có tiền tố tên server (0.4s)
+[ĐẠT] Khóa research-agent chỉ thấy mcp_knowledge (0.2s)
+[ĐẠT] viewer gọi read_erp bị MCP server từ chối, cả gọi thẳng lẫn qua LiteLLM; analyst được (0.2s)
+[ĐẠT] query_gold qua gateway khớp pipeline; tài liệu lọc theo vai trò (1.3s)
+[ĐẠT] create_credit_request gọi 2 lần cùng khóa -> 1 dòng; khách lạ -> lỗi, 0 dòng (1.6s)
+[ĐẠT] A2A: agent card công khai; gửi tác vụ không token hoặc sai token -> 401 (0.0s)
+[ĐẠT] A2A: có token -> completed, artifact answer có trích [DOC-...] và sources (2.8s)
+# 8/8 đạt
+# CP5 · 2026-12-15 15:30:17 +0700
+[ĐẠT] Đăng nhập đúng -> token; sai -> 401; không token -> 401 (0.0s)
+[ĐẠT] /tools/call: viewer gọi read_erp -> 403, read_crm -> 200; công cụ lạ -> 404 (1.4s)
+[ĐẠT] Nhớ khách hàng sau khi khởi động lại agent-api (13.4s)
+[ĐẠT] Duyệt người: viewer 403, analyst duyệt -> 1 dòng; gửi lại -> cùng mã; từ chối -> 0 dòng (11.4s)
+[ĐẠT] Sandbox: tính đúng; gọi mạng thất bại và agent nói thật (6.0s)
+# 5/5 đạt
+# CP6 · 2026-12-15 15:30:50 +0700
+[ĐẠT] Prometheus: 11/11 target up (0.0s)
+[ĐẠT] SLO: promtool test rules đạt; hệ đang khỏe không có alert (392.0s)
+[ĐẠT] Langfuse: một trace agent-chat đúng session, có span công cụ và phần của LiteLLM (traceparent); không lộ bí mật (8.3s)
+[ĐẠT] Log của mọi service không chứa bí mật nào (0.5s)
+[ĐẠT] Grafana: dashboard nạp từ file, ít nhất 12 panel, mọi truy vấn có dữ liệu (0.2s)
+[ĐẠT] Dừng pipeline -> ScrapeDown bật; bật lại -> tắt (102.3s)
+# 6/6 đạt
+verify exit 0
+# Bộ chấp nhận · run 7936e0 · seed 59730 · 2026-12-15 15:39:13 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 3.7s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 5.0s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 3.3s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 12.6s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 12.8s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 15.6s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 10.2s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 11.2s)
+[ĐẠT]  9. a2a_research (5/5 assert, 8.0s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 6.1s)
+[ĐẠT] Langfuse có trace cho 12 thread 
+[ĐẠT] log agent-api không chứa khóa 
+# 10/10 case đạt · chi phí mô hình 0.0048 USD
+# ghi evidence/acceptance-20261215-153913-7936e0.json
+test exit 0
+# Bộ chấp nhận · run 8d8bc6 · seed 408644 · 2026-12-15 15:40:47 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 3.0s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 5.0s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 4.2s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 11.6s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 15.9s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 15.0s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 11.3s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 8.1s)
+[ĐẠT]  9. a2a_research (5/5 assert, 8.1s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 5.7s)
+[ĐẠT] Langfuse có trace cho 12 thread 
+[ĐẠT] log agent-api không chứa khóa 
+# 10/10 case đạt · chi phí mô hình 0.0044 USD
+# ghi evidence/acceptance-20261215-154047-8d8bc6.json
+test exit 0
+# Bộ chấp nhận · run 62db5b · seed 62458 · 2026-12-15 15:42:18 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 3.2s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 4.6s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 3.3s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 11.7s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 11.5s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 12.7s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 7.9s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 8.8s)
+[ĐẠT]  9. a2a_research (5/5 assert, 8.5s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 5.4s)
+[ĐẠT] Langfuse có trace cho 12 thread 
+[ĐẠT] log agent-api không chứa khóa 
+# 10/10 case đạt · chi phí mô hình 0.005 USD
+# ghi evidence/acceptance-20261215-154218-62db5b.json
+test exit 0
+
+$ make up   (lần 2, hệ đang chạy; so ID container trước và sau: giống hệt)
+==> Chờ dữ liệu đi hết CDC -> Gold -> Qdrant
+Gold khớp Postgres; Qdrant có 45 tài liệu
+
+Sẵn sàng: 22 container healthy sau 30 giây.
+  agent-api     http://127.0.0.1:28101/docs
+  airflow       http://127.0.0.1:28102
+  minio         http://127.0.0.1:28104
+  grafana       http://127.0.0.1:28105
+  prometheus    http://127.0.0.1:28106
+  litellm       http://127.0.0.1:28108/ui
+  langfuse-web  http://127.0.0.1:28109
+
+$ docker stats --no-stream   (15:44, sau ba lần make test)
+vin-day28-agent-api-1|138.9MiB / 512MiB
+vin-day28-airflow-1|1.055GiB / 1.758GiB
+vin-day28-airflow-scheduler-1|644MiB / 1.758GiB
+vin-day28-clickhouse-1|461MiB / 3GiB
+vin-day28-connect-1|561MiB / 1.27GiB
+vin-day28-grafana-1|200.3MiB / 512MiB
+vin-day28-kafka-1|515.6MiB / 1.172GiB
+vin-day28-langfuse-web-1|964.5MiB / 3GiB
+vin-day28-langfuse-worker-1|374.5MiB / 1.5GiB
+vin-day28-litellm-1|889.5MiB / 2GiB
+vin-day28-mcp-actions-1|56.18MiB / 384MiB
+vin-day28-mcp-data-1|64.19MiB / 384MiB
+vin-day28-mcp-knowledge-1|96.83MiB / 384MiB
+vin-day28-minio-1|506.4MiB / 800MiB
+vin-day28-pipeline-1|279.5MiB / 2GiB
+vin-day28-postgres-1|186.4MiB / 1GiB
+vin-day28-prometheus-1|101MiB / 512MiB
+vin-day28-qdrant-1|94MiB / 1GiB
+vin-day28-redis-1|21.66MiB / 256MiB
+vin-day28-research-agent-1|78MiB / 384MiB
+vin-day28-sandbox-runner-1|59.93MiB / 384MiB
+vin-day28-vllm-embedding-1|3.657GiB / 5GiB

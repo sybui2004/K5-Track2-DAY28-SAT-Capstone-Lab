@@ -1,0 +1,85 @@
+# Chạy bằng `make unit`, hoặc promtool test rules trong image prom/prometheus.
+rule_files: [../rules/slo.yaml]
+evaluation_interval: 1m
+
+tests:
+  - name: hệ nhàn rỗi một giờ, chỉ có nhịp bronze thì không báo gì
+    interval: 1m
+    input_series:
+      - { series: 'day28_pipeline_steps_total{step="bronze",outcome="ok"}', values: "0+1x90" }
+      - { series: 'day28_pipeline_steps_total{step="gold",outcome="error"}', values: "0x90" }
+      - { series: 'day28_pipeline_contract_ok{group="cdc"}', values: "1x90" }
+      - { series: 'day28_agent_chats_total{outcome="done"}', values: "40x90" }
+      - { series: 'day28_agent_chats_total{outcome="error"}', values: "3x90" }
+      - { series: 'up{job="agent-api"}', values: "1x90" }
+    alert_rule_test:
+      - { eval_time: 80m, alertname: PipelineStalled, exp_alerts: [] }
+      - { eval_time: 80m, alertname: PipelineErrors, exp_alerts: [] }
+      - { eval_time: 80m, alertname: ContractViolated, exp_alerts: [] }
+      - { eval_time: 80m, alertname: AgentAvailabilityLow, exp_alerts: [] }
+      - { eval_time: 80m, alertname: AgentLatencyHigh, exp_alerts: [] }
+      - { eval_time: 80m, alertname: ScrapeDown, exp_alerts: [] }
+
+  - name: bronze ngừng 15 phút
+    interval: 1m
+    input_series:
+      - { series: 'day28_pipeline_steps_total{step="bronze",outcome="ok"}', values: "0+1x20 20x40" }
+    alert_rule_test:
+      - { eval_time: 30m, alertname: PipelineStalled, exp_alerts: [] }
+      - eval_time: 40m
+        alertname: PipelineStalled
+        exp_alerts: [{ exp_labels: { severity: warning }, exp_annotations: { summary: "Bước bronze không có lần chạy thành công nào trong 15 phút" } }]
+
+  - name: target chết quá một phút
+    interval: 30s
+    input_series:
+      - { series: 'up{job="pipeline",instance="pipeline:8000"}', values: "1x10 0x10" }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: ScrapeDown, exp_alerts: [] }
+      - eval_time: 8m
+        alertname: ScrapeDown
+        exp_alerts: [{ exp_labels: { severity: critical, job: pipeline, instance: "pipeline:8000" }, exp_annotations: { summary: "pipeline không trả metrics quá 1 phút" } }]
+
+  - name: 2 lỗi trên khoảng 20 lượt chat thì báo
+    interval: 1m
+    input_series:
+      - { series: 'day28_agent_chats_total{outcome="done"}', values: "0x5 18x60" }
+      - { series: 'day28_agent_chats_total{outcome="error"}', values: "0x5 2x60" }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentAvailabilityLow
+        exp_alerts: [{ exp_labels: { severity: warning }, exp_annotations: { summary: "Tỷ lệ chat thành công trong 1 giờ là 90%, dưới 99%" } }]
+
+  - name: 1 lỗi trên 5 lượt chat là quá ít để kết luận
+    interval: 1m
+    input_series:
+      - { series: 'day28_agent_chats_total{outcome="done"}', values: "0x5 4x60" }
+      - { series: 'day28_agent_chats_total{outcome="error"}', values: "0x5 1x60" }
+    alert_rule_test:
+      - { eval_time: 20m, alertname: AgentAvailabilityLow, exp_alerts: [] }
+
+  - name: contract sai 30 phút vẫn còn báo, dù bước lỗi đã ngừng tăng
+    interval: 1m
+    input_series:
+      - { series: 'day28_pipeline_contract_ok{group="cdc"}', values: "1x5 0x60" }
+      - { series: 'day28_pipeline_steps_total{step="contract",outcome="failed"}', values: "0x5 1x60" }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PipelineErrors
+        exp_alerts: [{ exp_labels: { severity: warning, step: contract, outcome: failed }, exp_annotations: { summary: "Bước contract kết thúc ở trạng thái failed trong 10 phút qua" } }]
+      - { eval_time: 35m, alertname: PipelineErrors, exp_alerts: [] }
+      - eval_time: 35m
+        alertname: ContractViolated
+        exp_alerts: [{ exp_labels: { severity: critical, group: cdc }, exp_annotations: { summary: "Dữ liệu cdc đang vi phạm contract, bản công bố bị giữ ở phiên bản cũ" } }]
+
+  - name: p95 chậm khi có đủ lượt chat
+    interval: 1m
+    input_series:
+      - { series: 'day28_agent_chat_seconds_bucket{le="20"}', values: "0x5 0x30" }
+      - { series: 'day28_agent_chat_seconds_bucket{le="30"}', values: "0x5 2+2x30" }
+      - { series: 'day28_agent_chat_seconds_bucket{le="+Inf"}', values: "0x5 2+2x30" }
+      - { series: 'day28_agent_chat_seconds_count', values: "0x5 2+2x30" }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentLatencyHigh
+        exp_alerts: [{ exp_labels: { severity: warning }, exp_annotations: { summary: "p95 một lượt chat là 29.5s, trên 20 giây" } }]

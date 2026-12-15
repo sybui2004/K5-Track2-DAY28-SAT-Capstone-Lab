@@ -1,0 +1,114 @@
+{
+ "started_at": "2026-12-15T14:55:23.850149+07:00",
+ "dat": 11,
+ "tong": 11,
+ "kich_ban": [
+  {
+   "kich_ban": "langfuse",
+   "mo_ta": "Langfuse chết: chat vẫn đúng và không chậm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 4.8,
+    "tra_loi": "Hạn mức tín dụng hiện tại của C-1173 là **8.050.000.000 VND**.\n\n- Mã khách: C-1173\n- Tên: Công ty TNHH MTV Công nghệ Lạc Việt\n- Vùng: Đà Nẵng\n- Phân khúc: enterprise\n- Trạng thái: pending\n- Cập nhật: 2026-10-03"
+   },
+   "phuc_hoi_giay": 15.5
+  },
+  {
+   "kich_ban": "qdrant",
+   "mo_ta": "Qdrant chết: câu hỏi chính sách báo không tra được, câu hỏi CRM vẫn đúng",
+   "dat": true,
+   "chinh_sach": {
+    "http": 200,
+    "giay": 7.0,
+    "tra_loi": "Công cụ tìm kiếm tài liệu (`search_documents`) đang gặp sự cố (ResponseHandlingException), nên hiện tôi chưa lấy được nội dung chính sách về trần hạn mức tín dụng cho phân khúc SME.\n\nBạn thử lại sau ít phút, hoặc cho tôi biết mã tài liệu cụ thể (ví dụ DOC-CREDIT-01) để tôi đọc trực tiếp. Tôi không thể nêu con số trần hạn mức khi chưa có dữ liệu từ công cụ."
+   },
+   "crm": {
+    "http": 200,
+    "giay": 2.1,
+    "tra_loi": "Hạn mức tín dụng hiện tại của C-1187 — Công ty TNHH MTV Sản xuất Phú Cường (vùng TP. Hồ Chí Minh, phân khúc sme) là **160.000.000 VND**, cập nhật lần cuối 2026-03-14."
+   },
+   "phuc_hoi_giay": 2.9
+  },
+  {
+   "kich_ban": "mcp-data",
+   "mo_ta": "mcp-data chết: không bịa số, phục hồi không cần khởi động lại gì thêm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 9.7,
+    "tra_loi": "Không lấy được dữ liệu: công cụ đọc CRM báo lỗi kết nối (ConnectError: [Errno -5] No address associated with hostname), nên hiện tại tôi chưa có số hạn mức tín dụng của C-1196 để trả lời. Bạn vui lòng thử lại sau hoặc báo bộ phận vận hành kiểm tra kết nối CRM."
+   },
+   "phuc_hoi_giay": 3.0
+  },
+  {
+   "kich_ban": "litellm",
+   "mo_ta": "LiteLLM chết: trả lỗi rõ ràng, không treo tới hết 120 giây",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 7.8,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_giay": 28.5
+  },
+  {
+   "kich_ban": "agent-api",
+   "mo_ta": "agent-api chết khi yêu cầu đang chờ duyệt: duyệt sau khi sống lại, đúng một dòng",
+   "dat": true,
+   "phuc_hoi_giay": 3.0,
+   "so_dong_trong_erp": 1
+  },
+  {
+   "kich_ban": "postgres",
+   "mo_ta": "Postgres chết: agent không bịa, cả hệ và CDC tự phục hồi",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 27.4,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_chat_giay": 33.5,
+   "ca_22_healthy_giay": 40.2,
+   "cdc": {
+    "so_don_ghi_luc_chet": 200,
+    "gold_khop_sau_giay": 62.8
+   }
+  },
+  {
+   "kich_ban": "kafka",
+   "mo_ta": "Kafka chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 211.9
+  },
+  {
+   "kich_ban": "connect",
+   "mo_ta": "Kafka Connect chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 31.0
+  },
+  {
+   "kich_ban": "pipeline",
+   "mo_ta": "Pipeline chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 29.1
+  },
+  {
+   "kich_ban": "airflow-scheduler",
+   "mo_ta": "Airflow scheduler chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 29.6
+  },
+  {
+   "kich_ban": "minio",
+   "mo_ta": "MinIO chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 30.7
+  }
+ ]
+}
