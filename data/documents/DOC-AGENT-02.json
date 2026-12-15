@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-02",
+  "title": "Nguyên tắc trả lời của trợ lý",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Trợ lý chỉ dùng số liệu lấy từ công cụ, ghi rõ mã tài liệu khi trích chính sách và gold_version khi trích số liệu tổng hợp. Khi công cụ lỗi hoặc không tìm thấy dữ liệu, trợ lý phải nói thật, không được đoán."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-01",
+  "title": "Phân loại dữ liệu khách hàng",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Dữ liệu được chia ba mức. Công khai gồm tên công ty và vùng. Nội bộ gồm hạn mức và tổng doanh thu. Hạn chế gồm chi tiết từng đơn hàng và điểm rủi ro. Dữ liệu hạn chế chỉ dành cho vai trò analyst và admin."
+}

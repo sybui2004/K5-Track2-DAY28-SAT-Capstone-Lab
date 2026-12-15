@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-04",
+  "title": "Độ trễ dữ liệu cam kết",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Thay đổi ở CRM hoặc ERP được phản ánh ở tầng Gold trong vòng 2 phút ở điều kiện bình thường. Nếu quá 15 phút không có lần chạy thành công nào của bước đầu tiên, hệ thống phát cảnh báo cho đội vận hành dữ liệu."
+}

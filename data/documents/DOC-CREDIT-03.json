@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-03",
+  "title": "Ai được phê duyệt hạn mức tín dụng",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Người được phê duyệt yêu cầu hạn mức tín dụng là nhân viên có vai trò analyst hoặc admin. Vai trò viewer không được tạo, không được phê duyệt yêu cầu. Trợ lý chỉ được đề xuất; yêu cầu chỉ ghi vào ERP sau khi có người phê duyệt bấm đồng ý."
+}

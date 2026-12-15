@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-03",
+  "title": "Điều kiện tạo đơn hàng trả chậm",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Đơn hàng trả chậm chỉ được xác nhận khi tổng giá trị các đơn confirmed chưa thanh toán của khách, cộng đơn mới, không vượt hạn mức tín dụng hiện tại. Nếu vượt, nhân viên kinh doanh đề nghị khách thanh toán trước hoặc làm thủ tục xin nâng hạn mức."
+}

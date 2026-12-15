@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-05",
+  "title": "Hủy và đổi trả đơn hàng",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Khách được hủy đơn draft bất cứ lúc nào. Đơn confirmed được hủy trong vòng 24 giờ nếu kho chưa xuất hàng. Thiết bị lỗi do nhà sản xuất được đổi trong 15 ngày kể từ ngày nhận. Văn phòng phẩm đã mở niêm phong không được trả lại."
+}

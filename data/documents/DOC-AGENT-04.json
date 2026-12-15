@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-04",
+  "title": "Khi nào dùng research agent",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Research agent dùng cho câu hỏi cần tổng hợp nhiều tài liệu chính sách. Nó chỉ đọc tài liệu, không truy cập CRM hay ERP và không tạo yêu cầu nào. Kết quả gồm câu trả lời ngắn kèm danh sách mã tài liệu đã dùng."
+}

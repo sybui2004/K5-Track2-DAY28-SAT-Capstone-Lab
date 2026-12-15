@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-03",
+  "title": "Phân loại mức độ sự cố",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "Sự cố mức 1 làm ngừng toàn bộ dịch vụ, phải phản hồi trong 15 phút. Mức 2 ảnh hưởng một nhóm người dùng, phản hồi trong 1 giờ. Mức 3 là lỗi nhỏ có cách làm thay thế, phản hồi trong 1 ngày làm việc."
+}

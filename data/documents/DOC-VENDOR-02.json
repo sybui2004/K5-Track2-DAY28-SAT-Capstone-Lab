@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-02",
+  "title": "Đánh giá nhà cung cấp định kỳ",
+  "category": "vendor",
+  "min_role": "viewer",
+  "content": "Nhà cung cấp được đánh giá mỗi 6 tháng. Tỷ lệ giao đúng hạn dưới 90% hoặc tỷ lệ hàng lỗi trên 2% sẽ bị cảnh báo. Hai lần cảnh báo liên tiếp dẫn tới tạm ngừng hợp tác."
+}

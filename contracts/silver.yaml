@@ -1,0 +1,199 @@
+# Hợp đồng dữ liệu tầng Silver (theo kiểu Open Data Contract Standard).
+# Mỗi kiểm tra là một câu SQL DuckDB trả SỐ DÒNG VI PHẠM; 0 là đạt. `sample` trả khóa của các dòng vi phạm để ghi báo cáo.
+# `group`: cdc chạy trong DAG dữ liệu, docs chạy trong DAG tài liệu.
+apiVersion: v3.0.2
+kind: DataContract
+id: vin-day28-silver
+version: 1.0.0
+status: active
+schema:
+  - name: accounts
+    group: cdc
+    quality:
+      - id: accounts_not_empty
+        description: Bảng khách hàng không rỗng
+        type: sql
+        query: >-
+          SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM accounts
+        mustBe: 0
+      - id: accounts_id_unique
+        description: Mã khách hàng là duy nhất
+        type: sql
+        query: >-
+          SELECT count(*) FROM (SELECT id FROM accounts GROUP BY id HAVING count(*) > 1)
+        sample: >-
+          SELECT id FROM accounts GROUP BY id HAVING count(*) > 1
+        mustBe: 0
+      - id: accounts_text_not_blank
+        description: Tên và vùng không được để trống
+        type: sql
+        query: >-
+          SELECT count(*) FROM accounts WHERE coalesce(trim(display_name), '') = '' OR coalesce(trim(region), '') = ''
+        sample: >-
+          SELECT id FROM accounts WHERE coalesce(trim(display_name), '') = '' OR coalesce(trim(region), '') = ''
+        mustBe: 0
+      - id: accounts_segment_domain
+        description: Phân khúc hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme', 'mid', 'enterprise')
+        sample: >-
+          SELECT id FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme', 'mid', 'enterprise')
+        mustBe: 0
+      - id: accounts_status_domain
+        description: Trạng thái khách hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM accounts WHERE status IS NULL OR status NOT IN ('active', 'paused', 'pending')
+        sample: >-
+          SELECT id FROM accounts WHERE status IS NULL OR status NOT IN ('active', 'paused', 'pending')
+        mustBe: 0
+      - id: accounts_credit_not_negative
+        description: Hạn mức có giá trị và không âm
+        type: sql
+        query: >-
+          SELECT count(*) FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0
+        sample: >-
+          SELECT id FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0
+        mustBe: 0
+      - id: accounts_credit_within_segment_cap
+        description: Hạn mức không vượt trần phân khúc (sme 400 triệu; mid 2 tỷ; enterprise 10 tỷ)
+        type: sql
+        query: >-
+          SELECT count(*) FROM accounts WHERE credit_vnd > CASE segment WHEN 'sme' THEN 400000000 WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN 10000000000 END
+        sample: >-
+          SELECT id FROM accounts WHERE credit_vnd > CASE segment WHEN 'sme' THEN 400000000 WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN 10000000000 END
+        mustBe: 0
+  - name: orders
+    group: cdc
+    quality:
+      - id: orders_not_empty
+        description: Bảng đơn hàng không rỗng
+        type: sql
+        query: >-
+          SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM orders
+        mustBe: 0
+      - id: orders_id_unique
+        description: Mã đơn hàng là duy nhất
+        type: sql
+        query: >-
+          SELECT count(*) FROM (SELECT id FROM orders GROUP BY id HAVING count(*) > 1)
+        sample: >-
+          SELECT id FROM orders GROUP BY id HAVING count(*) > 1
+        mustBe: 0
+      - id: orders_account_exists
+        description: Đơn hàng thuộc về khách có thật
+        type: sql
+        query: >-
+          SELECT count(*) FROM orders WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)
+        sample: >-
+          SELECT id FROM orders WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)
+        mustBe: 0
+      - id: orders_status_domain
+        description: Trạng thái đơn hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM orders WHERE status IS NULL OR status NOT IN ('draft', 'confirmed', 'paid')
+        sample: >-
+          SELECT id FROM orders WHERE status IS NULL OR status NOT IN ('draft', 'confirmed', 'paid')
+        mustBe: 0
+      - id: orders_amount_not_negative
+        description: Giá trị đơn có giá trị và không âm
+        type: sql
+        query: >-
+          SELECT count(*) FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0
+        sample: >-
+          SELECT id FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0
+        mustBe: 0
+  - name: credit_requests
+    group: cdc
+    quality:
+      - id: credit_requests_id_unique
+        description: Mã yêu cầu là duy nhất
+        type: sql
+        query: >-
+          SELECT count(*) FROM (SELECT id FROM credit_requests GROUP BY id HAVING count(*) > 1)
+        sample: >-
+          SELECT id FROM credit_requests GROUP BY id HAVING count(*) > 1
+        mustBe: 0
+      - id: credit_requests_key_unique
+        description: Khóa idempotency là duy nhất
+        type: sql
+        query: >-
+          SELECT count(*) FROM (SELECT idempotency_key FROM credit_requests GROUP BY idempotency_key HAVING count(*) > 1)
+        sample: >-
+          SELECT idempotency_key FROM credit_requests GROUP BY idempotency_key HAVING count(*) > 1
+        mustBe: 0
+      - id: credit_requests_account_exists
+        description: Yêu cầu thuộc về khách có thật
+        type: sql
+        query: >-
+          SELECT count(*) FROM credit_requests WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)
+        sample: >-
+          SELECT id FROM credit_requests WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)
+        mustBe: 0
+      - id: credit_requests_status_domain
+        description: Trạng thái yêu cầu hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted', 'approved', 'rejected')
+        sample: >-
+          SELECT id FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted', 'approved', 'rejected')
+        mustBe: 0
+      - id: credit_requests_amount_positive
+        description: Số tiền yêu cầu phải dương
+        type: sql
+        query: >-
+          SELECT count(*) FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0
+        sample: >-
+          SELECT id FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0
+        mustBe: 0
+      - id: credit_requests_reason_not_blank
+        description: Lý do không được để trống
+        type: sql
+        query: >-
+          SELECT count(*) FROM credit_requests WHERE coalesce(trim(reason), '') = ''
+        sample: >-
+          SELECT id FROM credit_requests WHERE coalesce(trim(reason), '') = ''
+        mustBe: 0
+  - name: documents
+    group: docs
+    quality:
+      - id: documents_not_empty
+        description: Kho tài liệu không rỗng
+        type: sql
+        query: >-
+          SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM documents
+        mustBe: 0
+      - id: documents_id_format
+        description: Mã tài liệu đúng dạng DOC-NHÓM-NN
+        type: sql
+        query: >-
+          SELECT count(*) FROM documents WHERE NOT regexp_full_match(doc_id, 'DOC-[A-Z]+-[0-9]{2}')
+        sample: >-
+          SELECT doc_id FROM documents WHERE NOT regexp_full_match(doc_id, 'DOC-[A-Z]+-[0-9]{2}')
+        mustBe: 0
+      - id: documents_text_not_blank
+        description: Tiêu đề và nội dung không được để trống
+        type: sql
+        query: >-
+          SELECT count(*) FROM documents WHERE coalesce(trim(title), '') = '' OR coalesce(trim(content), '') = ''
+        sample: >-
+          SELECT doc_id FROM documents WHERE coalesce(trim(title), '') = '' OR coalesce(trim(content), '') = ''
+        mustBe: 0
+      - id: documents_min_role_domain
+        description: min_role hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer', 'analyst', 'admin')
+        sample: >-
+          SELECT doc_id FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer', 'analyst', 'admin')
+        mustBe: 0
+      - id: documents_category_domain
+        description: Nhóm tài liệu hợp lệ
+        type: sql
+        query: >-
+          SELECT count(*) FROM documents WHERE category IS NULL OR category NOT IN ('credit', 'order', 'data', 'ops', 'privacy', 'agent', 'vendor')
+        sample: >-
+          SELECT doc_id FROM documents WHERE category IS NULL OR category NOT IN ('credit', 'order', 'data', 'ops', 'privacy', 'agent', 'vendor')
+        mustBe: 0

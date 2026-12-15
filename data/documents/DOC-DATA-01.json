@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-01",
+  "title": "Nguồn dữ liệu của trợ lý",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Trợ lý trả lời từ bốn nguồn: CRM cho thông tin khách hàng và hạn mức hiện tại, ERP cho đơn hàng và yêu cầu hạn mức, tầng Gold cho số liệu tổng hợp, và kho tài liệu chính sách. Trợ lý không được dùng kiến thức bên ngoài để suy ra số liệu kinh doanh."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-06",
+  "title": "Chiết khấu theo giá trị đơn hàng",
+  "category": "order",
+  "min_role": "analyst",
+  "content": "Mức chiết khấu nội bộ do phân tích viên đề xuất: đơn từ 100 triệu đồng được chiết khấu tối đa 3%, đơn từ 500 triệu đồng được tối đa 5%. Mức cao hơn cần giám đốc kinh doanh phê duyệt. Không công bố bảng chiết khấu cho khách hàng."
+}

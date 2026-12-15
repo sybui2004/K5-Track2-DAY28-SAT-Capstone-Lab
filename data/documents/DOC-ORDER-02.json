@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-02",
+  "title": "Định nghĩa doanh thu xác nhận",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Doanh thu xác nhận của một khách hàng là tổng giá trị các đơn ở trạng thái confirmed và paid. Đơn đã thanh toán vẫn được tính vì đã được xác nhận trước đó. Định nghĩa này dùng thống nhất cho tầng Gold, bảng phục vụ và câu trả lời của trợ lý."
+}

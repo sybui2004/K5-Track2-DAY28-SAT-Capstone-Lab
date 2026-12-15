@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-04",
+  "title": "Quy trình xoay vòng khóa và mật khẩu",
+  "category": "ops",
+  "min_role": "admin",
+  "content": "Quản trị viên xoay vòng mật khẩu cơ sở dữ liệu và khóa dịch vụ mỗi 90 ngày, hoặc ngay lập tức khi nghi ngờ bị lộ. Khóa cũ bị thu hồi trong vòng 1 giờ sau khi khóa mới hoạt động. Không gửi khóa qua email hay công cụ trò chuyện."
+}

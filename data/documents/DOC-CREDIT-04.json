@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-04",
+  "title": "Quy trình duyệt yêu cầu nâng hạn mức",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Quy trình gồm bốn bước: người dùng nêu mã khách, số tiền và lý do; trợ lý kiểm tra thông tin và tạm dừng chờ duyệt; người phê duyệt đồng ý hoặc từ chối; nếu đồng ý, yêu cầu được ghi vào ERP với trạng thái submitted. Nếu từ chối, không có dữ liệu nào được ghi."
+}

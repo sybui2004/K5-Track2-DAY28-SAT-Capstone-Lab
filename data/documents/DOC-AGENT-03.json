@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-03",
+  "title": "Môi trường chạy Python cách ly",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Mã Python chạy trong môi trường cách ly không có mạng, hệ thống tệp chỉ đọc, giới hạn bộ nhớ và tối đa 10 giây. Môi trường chỉ dùng để tính toán. Mọi thao tác tải dữ liệu từ Internet sẽ thất bại và trợ lý phải báo đúng điều đó."
+}

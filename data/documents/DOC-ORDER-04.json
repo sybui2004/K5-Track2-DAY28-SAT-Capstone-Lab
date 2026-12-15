@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-04",
+  "title": "Thời hạn thanh toán đơn hàng",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Thời hạn thanh toán chuẩn là 30 ngày kể từ ngày giao hàng đối với phân khúc sme, 45 ngày đối với mid và 60 ngày đối với enterprise. Quá thời hạn này, đơn được coi là quá hạn và khách không đủ điều kiện xét nâng hạn mức."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-05",
+  "title": "Bảo trì định kỳ hệ thống",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "Hệ thống được bảo trì vào tối Chủ nhật tuần đầu tiên của tháng, từ 22 giờ đến 24 giờ. Trong thời gian này trợ lý có thể trả lời chậm hoặc tạm ngừng. Lịch bảo trì đột xuất được thông báo trước ít nhất 24 giờ."
+}
