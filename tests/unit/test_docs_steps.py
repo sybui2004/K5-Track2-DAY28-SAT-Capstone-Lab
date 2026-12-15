@@ -149,3 +149,38 @@ def test_embedder_asks_the_server_to_truncate_long_documents():
     e.client = httpx.Client(base_url="http://x", transport=httpx.MockTransport(handler))
     e(["dài " * 5000])
     assert sent[0]["truncate_prompt_tokens"] == 512
+
+
+def write_as(folder, name, doc_id):
+    write(folder, doc_id)
+    (folder / f"{doc_id}.json").rename(folder / name)
+
+
+def test_broken_file_named_differently_from_its_id_keeps_the_document(store, folder):
+    write_as(folder, "policy.json", "DOC-CREDIT-01"), write(folder, "DOC-OPS-01", category="ops")
+    index = FakeIndex()
+    run_all(store, folder, index)
+    (folder / "policy.json").write_text("{hỏng", encoding="utf-8")
+    write(folder, "DOC-OPS-01", "Nội dung B", category="ops")
+    for run in ("r2", "r3"):                                 # hỏng qua nhiều lần chạy vẫn phải nhớ
+        run_all(store, folder, index, run=run)
+        assert set(index.points) == {"DOC-CREDIT-01", "DOC-OPS-01"}
+    (folder / "policy.json").unlink()                        # xóa thật thì vẫn phải gỡ
+    run_all(store, folder, index, run="r4")
+    assert set(index.points) == {"DOC-OPS-01"}
+
+
+def test_file_to_id_map_survives_a_crash_while_writing_bronze(store, folder, monkeypatch):
+    write_as(folder, "policy.json", "DOC-CREDIT-01"), write(folder, "DOC-OPS-01", category="ops")
+    append = store.append
+
+    def append_then_die(*a):
+        append(*a)
+        raise OSError("mất kết nối")
+    monkeypatch.setattr(store, "append", append_then_die)
+    with pytest.raises(OSError):
+        docs.bronze(store, folder, "r1")
+    monkeypatch.undo()
+    (folder / "policy.json").write_text("{hỏng", encoding="utf-8")
+    docs.bronze(store, folder, "r2")
+    assert docs._latest(store)["DOC-CREDIT-01"]["op"] == "u"

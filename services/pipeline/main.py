@@ -50,8 +50,15 @@ class StepRequest(BaseModel):
 
 def create_app(deps: Deps) -> FastAPI:
     d, store = deps, deps.store
+
+    def run_bronze(run: str) -> dict:
+        if publish.resume(store, d.sink, run):
+            log.warning("đã công bố nốt bản Gold dở dang từ lần chạy trước")
+            metrics.show_publication(serving.publication(store))
+        return bronze.run(store, d.source, run)
+
     steps = {
-        "bronze": lambda run: bronze.run(store, d.source, run),
+        "bronze": run_bronze,
         "silver": lambda run: silver.run(store, run),
         "contract": lambda run: contract.run(store, d.contract_path, "cdc", run),
         "gold": lambda run: gold.run(store, run),

@@ -13,6 +13,7 @@ from .gold import NotApproved
 
 log = logging.getLogger("pipeline")
 GROUP, TABLE, STATE = "docs", "bronze/documents", "manifests/silver-docs.json"
+FILES = "manifests/docs-files.json"  # tên file -> mã tài liệu ở lần đọc được gần nhất
 FIELDS = ["title", "category", "min_role", "content"]
 DIMENSIONS, BATCH = 384, 16
 SCHEMA = pa.schema([("seq", pa.int64()), ("doc_id", pa.string()), ("op", pa.string()), ("revision", pa.string()), ("doc_json", pa.string())])
@@ -31,9 +32,9 @@ def _latest(store: Store) -> dict[str, dict]:
     return {r["doc_id"]: r for r in sorted(store.read(TABLE).to_pylist(), key=lambda r: r["seq"])}
 
 
-def _load(folder: Path) -> tuple[dict[str, tuple[str, str]], list[dict]]:
+def _load(folder: Path) -> tuple[dict[str, tuple[str, str]], dict[str, str], list[dict]]:
     """Đọc cả thư mục. File không đọc được bị để riêng, không chặn các file còn lại."""
-    current, bad = {}, []
+    current, files, bad = {}, {}, []
     for path in sorted(Path(folder).glob("*.json")):
         try:
             doc = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -47,16 +48,22 @@ def _load(folder: Path) -> tuple[dict[str, tuple[str, str]], list[dict]]:
             continue
         raw = json.dumps(doc, ensure_ascii=False, sort_keys=True)
         current[doc_id] = (hashlib.sha256(raw.encode()).hexdigest()[:16], raw)
-    return current, bad
+        files[path.name] = doc_id
+    return current, files, bad
 
 
 def bronze(store: Store, folder: Path, run_id: str) -> dict:
     with lineage.run(store, "docs_bronze", run_id, lazy=True) as ln:
-        current, bad = _load(folder)
+        current, files, bad = _load(folder)
         if bad:
             log.warning("tài liệu bị để riêng: %s", bad)
             store.write_json("quarantine/documents-latest.json", {"run_id": run_id, "files": bad})
-        unreadable = {Path(b["file"]).stem for b in bad}  # file hỏng không có nghĩa là tài liệu đã bị xóa
+        # File hỏng không có nghĩa là tài liệu đã bị xóa. Mã nằm trong file nên phải nhớ từ lần đọc được trước đó.
+        known = store.read_json(FILES, {})
+        files |= {b["file"]: known.get(b["file"], Path(b["file"]).stem) for b in bad}
+        unreadable = {files[b["file"]] for b in bad}
+        if files != known:
+            store.write_json(FILES, files)  # ghi trước Bronze: chết giữa chừng vẫn không quên mã
         latest = _latest(store)
         seq = max((r["seq"] for r in latest.values()), default=0)
         rows = []

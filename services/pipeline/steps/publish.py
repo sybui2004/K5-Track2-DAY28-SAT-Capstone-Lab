@@ -32,6 +32,19 @@ class PostgresSink:
                 [[r[c] for c in self.COLUMNS] + [gold_version] for r in rows])
 
 
+def _differs(state: dict, manifest: dict) -> bool:
+    return any(manifest.get(k) != state[k] for k in ("gold_version", "region_summary_version"))
+
+
+def resume(store: Store, sink: ServingSink, run_id: str) -> bool:
+    """Làm nốt lần công bố dở dang. Gọi trước khi nhận lô mới: lô mới có thể bị contract chặn và không bao giờ tới publish."""
+    state = store.read_json(STATE)  # chỉ bước gold ghi, sau khi Silver đã qua contract
+    if state is None or not _differs(state, store.read_json(MANIFEST, {})):
+        return False
+    run(store, sink, run_id)
+    return True
+
+
 def run(store: Store, sink: ServingSink, run_id: str) -> dict:
     with lineage.run(store, "publish", run_id) as ln:
         state = store.read_json(STATE)
@@ -39,8 +52,7 @@ def run(store: Store, sink: ServingSink, run_id: str) -> dict:
             raise RuntimeError("chưa có Gold để công bố")
         version = state["gold_version"]
         ln.read("gold/account_facts", version)
-        old = store.read_json(MANIFEST, {})
-        changed = old.get("gold_version") != version or old.get("region_summary_version") != state["region_summary_version"]
+        changed = _differs(state, store.read_json(MANIFEST, {}))
         if changed:
             rows = store.read("gold/account_facts", version).to_pylist()
             sink.replace(rows, version)

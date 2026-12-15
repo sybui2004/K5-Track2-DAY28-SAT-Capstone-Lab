@@ -20,6 +20,8 @@ def save(store: Store, group: str, progress: Progress) -> None:
 
 def settle(store: Store, group: str, bronze_version: int) -> None:
     current = load(store, group)
+    if current.settled_bronze_version is not None and current.settled_bronze_version >= bronze_version:
+        return  # công bố nốt bản cũ không được mở lại lô mới hơn đã có kết luận
     current.settled_bronze_version = bronze_version
     save(store, group, current)
 

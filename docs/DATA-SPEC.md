@@ -27,6 +27,7 @@ Bắt buộc có nội dung để trả lời các case chấp nhận (nhóm t�
 | Silver | `silver/accounts`, `orders`, `credit_requests`, `documents` | bản mới nhất theo khóa; delete (`op=d`) xóa dòng; tombstone bỏ qua |
 | Gold | `gold/account_facts` (mỗi khách: hạn mức, số đơn xác nhận, tổng giá trị xác nhận, số yêu cầu mở), `gold/region_summary` | tính từ Silver bằng DuckDB; ghi bằng Delta -> có `version` |
 | Manifest | `manifests/latest.json` | phiên bản Gold đã **công bố**, thời điểm, độ trễ CDC |
+| File tài liệu | `manifests/docs-files.json` | tên file → mã tài liệu ở lần đọc được gần nhất, để file hỏng không bị coi là đã xóa |
 | Lineage | `lineage/YYYYMMDD/*.json` | OpenLineage RunEvent START/COMPLETE/FAIL mỗi bước, có `rowCount` đầu ra |
 | Contract | `contracts/` báo cáo mỗi lần chạy, `quarantine` khi vi phạm | |
 

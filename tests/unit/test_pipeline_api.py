@@ -81,3 +81,49 @@ def test_gauges_restored_after_restart(client, store, source, sink, tmp_path):
     make(store, source, sink, tmp_path)
     assert REGISTRY.get_sample_value("day28_pipeline_gold_version") == 1
     assert REGISTRY.get_sample_value("day28_pipeline_published_seconds") > 1_700_000_000
+
+
+def run_steps(client):
+    """Chạy như DAG: dừng khi không có gì đổi hoặc khi một bước lỗi. Trả về tên bước cuối và mã HTTP."""
+    for name in ("bronze", "silver", "contract", "gold", "publish"):
+        r = step(client, name)
+        if r.status_code != 200 or (name == "bronze" and not r.json()["changed"]):
+            break
+    return name, r.status_code
+
+
+@pytest.mark.parametrize("broken", ["manifest", "sink"])
+def test_unfinished_publication_is_completed_even_if_next_batch_is_rejected(client, store, source, sink, monkeypatch, broken):
+    assert run_steps(client) == ("publish", 200)
+    source.account("C-1001", credit=90_000_000)
+    write = store.write_json
+
+    def fail(*_):
+        raise OSError("mất kết nối")
+    if broken == "manifest":
+        monkeypatch.setattr(store, "write_json", lambda p, o: fail() if p == "manifests/latest.json" else write(p, o))
+    else:
+        monkeypatch.setattr(sink, "replace", fail)
+    assert run_steps(client) == ("publish", 500)
+    source.account("C-1001", credit=9_000_000_000)           # lô kế tiếp vi phạm hợp đồng, không bao giờ tới publish
+    assert run_steps(client) == ("bronze", 500)              # còn lỗi thì chưa nhận lô mới
+    monkeypatch.undo()
+    assert run_steps(client) == ("contract", 422)
+    assert run_steps(client) == ("bronze", 200)
+    api = client.get("/facts/C-1001", headers=AUTH).json()
+    assert (api["credit_vnd"], api["gold_version"]) == (90_000_000, sink.rows["C-1001"]["gold_version"])
+    assert sink.rows["C-1001"]["credit_vnd"] == 90_000_000
+
+
+def test_completing_a_publication_does_not_reopen_a_rejected_batch(client, store, source):
+    run_steps(client)
+    source.account("C-1001", credit=90_000_000)
+    for name in ("bronze", "silver", "contract", "gold"):    # dừng ngay trước publish
+        assert step(client, name).status_code == 200
+    source.account("C-1001", credit=9_000_000_000)
+    from pipeline.steps import bronze, contract, silver
+    bronze.run(store, source, "r"), silver.run(store, "r")   # trạng thái kẹt do bản cũ để lại: lô lỗi đã chốt, Gold chưa công bố
+    with pytest.raises(contract.ContractViolation):
+        contract.run(store, SPEC, "cdc", "r")
+    assert run_steps(client) == ("bronze", 200)
+    assert client.get("/facts/C-1001", headers=AUTH).json()["credit_vnd"] == 90_000_000
