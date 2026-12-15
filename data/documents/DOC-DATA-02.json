@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-02",
+  "title": "Phiên bản dữ liệu Gold",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Mỗi lần công bố, tầng Gold có một số phiên bản gọi là gold_version. Khi trích dẫn doanh thu hay số đơn xác nhận, câu trả lời phải nêu gold_version để người đọc đối chiếu được. Số liệu CRM là giá trị tức thời nên có thể mới hơn Gold một đến hai phút."
+}

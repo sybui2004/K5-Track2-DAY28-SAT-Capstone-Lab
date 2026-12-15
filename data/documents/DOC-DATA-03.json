@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-03",
+  "title": "Hợp đồng dữ liệu và việc chặn công bố",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Trước khi công bố, dữ liệu Silver phải qua hợp đồng dữ liệu gồm các kiểm tra về khóa duy nhất, miền giá trị, khóa ngoại và trần hạn mức. Nếu có một dòng vi phạm, cả lần công bố bị chặn, dòng lỗi được ghi vào khu cách ly và Gold giữ nguyên phiên bản cũ."
+}

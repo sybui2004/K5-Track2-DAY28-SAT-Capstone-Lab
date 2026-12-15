@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-03",
+  "title": "Chia sẻ dữ liệu ra bên ngoài",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Không gửi dữ liệu nội bộ hoặc hạn chế cho bên thứ ba khi chưa có thỏa thuận bảo mật được ký. Không chép danh sách khách hàng vào công cụ trực tuyến công cộng. Vi phạm phải báo cho bộ phận bảo mật trong vòng 24 giờ."
+}

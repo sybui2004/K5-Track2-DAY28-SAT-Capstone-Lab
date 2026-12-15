@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-06",
+  "title": "Chấm điểm rủi ro nội bộ khi xét hạn mức",
+  "category": "credit",
+  "min_role": "analyst",
+  "content": "Phân tích viên chấm điểm rủi ro từ 1 đến 5 dựa trên lịch sử thanh toán, độ tập trung đơn hàng và biến động doanh thu. Khách có điểm từ 4 trở lên phải có ý kiến của trưởng nhóm tín dụng trước khi phê duyệt. Điểm rủi ro là thông tin nội bộ, không chia sẻ cho khách hàng."
+}

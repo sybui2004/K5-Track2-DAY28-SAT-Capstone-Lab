@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-06",
+  "title": "Truy vết nguồn gốc số liệu",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Mỗi bước xử lý ghi lại sự kiện bắt đầu, hoàn tất hoặc thất bại cùng số dòng đầu ra. Nhờ vậy có thể truy ngược một con số ở Gold về bảng Silver và sự kiện nguồn. Người dùng có thể hỏi trợ lý về nguồn gốc dữ liệu bất cứ lúc nào."
+}

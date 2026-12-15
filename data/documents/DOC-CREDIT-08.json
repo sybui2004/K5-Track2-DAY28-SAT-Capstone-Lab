@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-08",
+  "title": "Giảm hoặc tạm khóa hạn mức",
+  "category": "credit",
+  "min_role": "analyst",
+  "content": "Phân tích viên đề nghị giảm hạn mức khi khách không phát sinh đơn trong 180 ngày hoặc có khoản quá hạn trên 30 ngày. Khách chuyển sang trạng thái paused thì không được xét nâng hạn mức cho tới khi trở lại active. Mọi thay đổi hạn mức phải thực hiện trên CRM."
+}

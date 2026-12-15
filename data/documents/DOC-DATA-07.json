@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-07",
+  "title": "Danh mục phân khúc khách hàng",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Khách hàng được chia thành ba phân khúc. Sme là doanh nghiệp nhỏ, dưới 50 nhân viên. Mid là doanh nghiệp vừa, từ 50 đến 300 nhân viên. Enterprise là doanh nghiệp lớn, trên 300 nhân viên. Phân khúc quyết định trần hạn mức và thời hạn thanh toán."
+}

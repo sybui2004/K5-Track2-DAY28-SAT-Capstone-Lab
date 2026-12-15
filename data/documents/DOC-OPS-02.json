@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-02",
+  "title": "Ứng phó khi pipeline dừng",
+  "category": "ops",
+  "min_role": "analyst",
+  "content": "Khi cảnh báo pipeline dừng xuất hiện, người trực kiểm tra theo thứ tự: bộ lập lịch, dịch vụ pipeline, hàng đợi sự kiện, rồi kết nối với cơ sở dữ liệu nguồn. Không xóa dữ liệu tầng Bronze để chạy lại. Ghi lại thời điểm bắt đầu và nguyên nhân gốc vào sổ sự cố."
+}

@@ -10,3 +10,9 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Mô hình embedding tải về, cache test, tài liệu làm việc nội bộ
+models/
+.pytest_cache/
+docs/superpowers/
+handoff/

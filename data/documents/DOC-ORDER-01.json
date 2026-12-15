@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-01",
+  "title": "Các trạng thái của đơn hàng",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Đơn hàng có ba trạng thái. Draft là đơn nháp, chưa được khách xác nhận. Confirmed là đơn khách đã xác nhận nhưng chưa thanh toán. Paid là đơn đã thanh toán xong. Đơn draft không được tính vào bất kỳ số liệu doanh thu nào."
+}

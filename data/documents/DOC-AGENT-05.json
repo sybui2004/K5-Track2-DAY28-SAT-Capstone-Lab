@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-05",
+  "title": "Cách viết yêu cầu nâng hạn mức",
+  "category": "agent",
+  "min_role": "analyst",
+  "content": "Một yêu cầu đầy đủ gồm mã khách hàng, số tiền bằng đồng và lý do kinh doanh cụ thể. Số tiền của một yêu cầu phải lớn hơn 0 và không quá 5 tỷ đồng. Tránh lý do chung chung như cần thêm vốn; nêu dự án hoặc đơn hàng liên quan."
+}

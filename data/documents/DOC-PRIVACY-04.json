@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-04",
+  "title": "Thời gian lưu trữ dữ liệu",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Dữ liệu đơn hàng được lưu 10 năm theo quy định kế toán. Lịch sử hội thoại với trợ lý được lưu 180 ngày. Nhật ký truy cập được lưu 365 ngày. Hết thời hạn, dữ liệu được xóa hoặc ẩn danh."
+}

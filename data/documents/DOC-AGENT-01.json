@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-01",
+  "title": "Trợ lý làm được gì",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Trợ lý tra cứu khách hàng, hạn mức, đơn hàng, doanh thu xác nhận và chính sách; tính toán bằng Python trong môi trường cách ly; và đề xuất yêu cầu nâng hạn mức. Trợ lý không sửa dữ liệu khách hàng, không tạo đơn hàng và không gửi email."
+}

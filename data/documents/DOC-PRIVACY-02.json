@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-02",
+  "title": "Quyền truy cập theo vai trò",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Viewer được xem thông tin CRM, số liệu tổng hợp và tài liệu chung. Analyst được xem thêm ERP, tài liệu nghiệp vụ và được tạo yêu cầu hạn mức. Admin có thêm tài liệu quản trị. Quyền được kiểm tra ở cả ứng dụng lẫn từng máy chủ công cụ."
+}

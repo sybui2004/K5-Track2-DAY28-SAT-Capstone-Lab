@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-05",
+  "title": "Xử lý dòng dữ liệu bị cách ly",
+  "category": "data",
+  "min_role": "analyst",
+  "content": "Khi có dữ liệu bị cách ly, phân tích viên mở báo cáo hợp đồng để xem kiểm tra nào bị vi phạm và dòng nào gây lỗi. Việc sửa phải làm ở hệ thống nguồn CRM hoặc ERP, không sửa trực tiếp trong kho dữ liệu. Sau khi sửa, lần chạy kế tiếp sẽ tự công bố lại."
+}

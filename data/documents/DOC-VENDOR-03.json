@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-03",
+  "title": "Điều khoản thanh toán với nhà cung cấp",
+  "category": "vendor",
+  "min_role": "analyst",
+  "content": "Thanh toán cho nhà cung cấp trong vòng 45 ngày kể từ ngày nhận hóa đơn hợp lệ. Hợp đồng trên 1 tỷ đồng cần hai chữ ký. Tạm ứng không vượt quá 20% giá trị hợp đồng. Thông tin này không chia sẻ với khách hàng."
+}

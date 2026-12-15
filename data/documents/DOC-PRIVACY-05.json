@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-05",
+  "title": "Xử lý yêu cầu xóa dữ liệu khách hàng",
+  "category": "privacy",
+  "min_role": "analyst",
+  "content": "Khi khách yêu cầu xóa dữ liệu, phân tích viên xác minh người yêu cầu, kiểm tra nghĩa vụ kế toán còn hiệu lực, rồi xóa hồ sơ ở CRM. Hệ thống tự loại khách đó khỏi tầng Silver, Gold và bảng phục vụ trong lần chạy kế tiếp. Thời hạn xử lý là 30 ngày."
+}

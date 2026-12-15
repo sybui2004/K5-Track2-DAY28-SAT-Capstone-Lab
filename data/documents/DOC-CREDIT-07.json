@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-07",
+  "title": "Trạng thái của yêu cầu hạn mức",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Yêu cầu hạn mức có ba trạng thái. Submitted nghĩa là đã ghi nhận và đang mở. Approved nghĩa là phòng tín dụng đã chấp thuận và hạn mức sẽ được cập nhật ở CRM. Rejected nghĩa là bị từ chối. Chỉ yêu cầu submitted được tính là yêu cầu đang mở trong báo cáo Gold."
+}

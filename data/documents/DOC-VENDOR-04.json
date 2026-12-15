@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-04",
+  "title": "Nhập kho và kiểm tra hàng",
+  "category": "vendor",
+  "min_role": "viewer",
+  "content": "Hàng nhập kho được kiểm tra ngẫu nhiên 5% số lượng. Nếu phát hiện lỗi vượt 2%, toàn bộ lô bị trả lại. Biên bản nhập kho phải được lập trong ngày và lưu kèm hóa đơn của nhà cung cấp."
+}

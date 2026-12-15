@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-05",
+  "title": "Chống ghi trùng yêu cầu hạn mức",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Mỗi yêu cầu nâng hạn mức mang một khóa idempotency. Gửi lại cùng một yêu cầu sẽ nhận lại đúng mã R cũ và không tạo thêm dòng mới trong ERP. Vì vậy khi không chắc yêu cầu đã được ghi hay chưa, cứ gửi lại; tuyệt đối không tự sửa số tiền để tạo yêu cầu khác."
+}
