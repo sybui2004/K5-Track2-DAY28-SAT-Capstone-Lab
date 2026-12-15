@@ -1,0 +1,42 @@
+[project]
+name = "vin-day28"
+version = "0.1.0"
+description = "Trợ lý dữ liệu nội bộ: capstone Day 28"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+# Mỗi image chỉ cài nhóm của nó (xem services/Dockerfile); môi trường dev cài tất cả.
+[dependency-groups]
+base = ["fastapi==0.168.1", "uvicorn>=0.30", "pyjwt==2.15.1", "prometheus-client==0.26.0", "httpx>=0.28.1"]
+pipeline = [
+  { include-group = "base" },
+  "deltalake==1.7.0", "duckdb==2.0.1", "pyarrow==26.0.1", "confluent-kafka==2.16.2",
+  "qdrant-client==1.20.1", "psycopg[binary]==3.3.10", "pyyaml>=6",
+]
+mcp = [
+  { include-group = "base" },
+  "mcp==1.30.0", "psycopg[binary,pool]==3.3.10", "qdrant-client==1.20.1",
+]
+research = [{ include-group = "base" }, "a2a-sdk[http-server]==1.4.1", "mcp==1.30.0"]
+sandbox = [{ include-group = "base" }, "docker==7.2.0"]
+agent = [
+  { include-group = "base" },
+  "langchain==1.7.0", "langgraph==1.3.3", "langgraph-checkpoint-postgres==3.3.0",
+  "langchain-openai==1.8.10", "mcp==1.30.0",
+  "langfuse==3.15.0", "psycopg[binary,pool]==3.3.10",
+]
+dev = [
+  { include-group = "pipeline" }, { include-group = "mcp" }, { include-group = "research" },
+  { include-group = "sandbox" }, { include-group = "agent" },
+  "pytest>=8", "pytest-asyncio>=0.24",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["libs", "services", "."]
+testpaths = ["tests/unit"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--disable-warnings"

@@ -1,0 +1,600 @@
+name: vin-day28
+
+# Profile: core -> data -> agents -> observability. `make up` bật tất cả theo đúng thứ tự phụ thuộc.
+# Mọi cổng host chỉ bind 127.0.0.1. Mọi service đều có mem_limit và healthcheck.
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
+x-airflow: &airflow
+  <<: *service
+  profiles: [data]
+  image: apache/airflow:2.11.1-python3.11
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}
+    AIRFLOW__WEBSERVER__WORKERS: "2"
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    PIPELINE_URL: http://pipeline:8000
+    PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+  volumes:
+    - ./infra/airflow/dags:/opt/airflow/dags:ro
+    - airflowlogs:/opt/airflow/logs
+  networks: [core-net]
+  mem_limit: 1800m
+
+x-langfuse-env: &langfuse-env
+  DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD}@postgres:5432/langfuse
+  SALT: ${LANGFUSE_SALT}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: langfuse
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_CONNECTION_STRING: redis://:${REDIS_PASSWORD}@redis:6379/0
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+
+services:
+  # ------------------------------------------------------------------ core
+  postgres:
+    <<: *service
+    profiles: [core]
+    image: pgvector/pgvector:pg16
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=4
+      - -c
+      - max_wal_senders=4
+      - -c
+      - max_connections=200
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD}
+      CDC_PASSWORD: ${CDC_PASSWORD}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [core-net]
+    mem_limit: 1g
+    healthcheck:
+      <<: *health
+      # Qua TCP: trong lúc chạy script khởi tạo, Postgres tạm chỉ nghe trên socket nên chưa được coi là sẵn sàng.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, capstone]
+
+  kafka:
+    <<: *service
+    profiles: [core]
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes: [kafkadata:/var/lib/kafka/data]
+    networks: [core-net]
+    mem_limit: 1200m
+    healthcheck:
+      <<: *health
+      timeout: 15s
+      interval: 20s
+      test: [CMD-SHELL, "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null"]
+
+  minio:
+    <<: *service
+    profiles: [core]
+    # Image chính thức không còn trên Docker Hub; đây là bản sao của bản phát hành 2025-04-22, chỉ có amd64.
+    image: bitis2004/minio:RELEASE.2025-04-22T22-12-26Z@sha256:3f97c5651cb6662b880c787a232b6b34fec8d8922e08d6617b25d241a21164bb
+    platform: linux/amd64
+    entrypoint: [sh, -c]
+    command: ["mkdir -p /data/lake /data/artifacts /data/langfuse && exec minio server /data --address :9000 --console-address :9001"]
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports: ["127.0.0.1:28103:9000", "127.0.0.1:28104:9001"]
+    volumes: [miniodata:/data]
+    networks: [core-net, obs-net]
+    mem_limit: 800m
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, "http://127.0.0.1:9000/minio/health/live"]
+
+  qdrant:
+    <<: *service
+    profiles: [core]
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports: ["127.0.0.1:28107:6333"]
+    volumes: [qdrantdata:/qdrant/storage]
+    networks: [core-net, agents-net, obs-net]
+    mem_limit: 1g
+    healthcheck:
+      <<: *health
+      # Image không có curl: kiểm tra cổng bằng bash.
+      test: [CMD, bash, -c, ":> /dev/tcp/127.0.0.1/6333"]
+
+  vllm-embedding:
+    <<: *service
+    profiles: [core]
+    image: vllm/vllm-openai-cpu:v0.35.0
+    command:
+      - /models/embed
+      - --served-model-name=embed
+      - --runner=pooling
+      - --max-model-len=512
+      - --host=0.0.0.0
+      - --port=8000
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      VLLM_CPU_KVCACHE_SPACE: "1"
+      # Mô hình có 512 vị trí thật (max_position_embeddings) nhưng cấu hình sentence-transformers khai 128.
+      VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+    volumes: ["./models/embed:/models/embed:ro"]
+    networks: [models]
+    shm_size: 1g
+    mem_limit: 5g
+    healthcheck:
+      <<: *health
+      test: [CMD, python3, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      start_period: 120s
+      retries: 30
+
+  qwen: # tùy chọn: mô hình chat chạy trên GPU của máy, `make up LOCAL=1`
+    <<: *service
+    profiles: [local-llm]
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:9fc5d9d600536164b454a6594d0444b5264c7fadf97950df5023e78455419f01
+    command:
+      # llama.cpp không nhận dạng --cờ=giá_trị
+      [--model, /models/qwen/Qwen3.5-4B-Q4_K_M.gguf, --alias, qwen, --jinja, --n-gpu-layers, "99", --ctx-size, "${QWEN_CTX:-16384}", --parallel, "1",
+       --reasoning-budget, "0", --host, 0.0.0.0, --port, "8080"] # --jinja để có tool calling; tắt suy luận ẩn để một lượt xong trong 120 giây
+    volumes: ["./models/qwen:/models/qwen:ro"]
+    networks: [models]
+    gpus: all
+    mem_limit: 4g
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, "http://127.0.0.1:8080/health"]
+      start_period: 120s
+      retries: 30
+
+  litellm:
+    <<: *service
+    profiles: [core]
+    image: ghcr.io/berriai/litellm:v1.111.0
+    entrypoint: [sh, /config/entrypoint.sh]
+    env_file: [.llm.env] # chỉ service này đọc khóa mô hình
+    environment:
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      LITELLM_LOG: WARNING
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LANGFUSE_OTEL_HOST: http://langfuse-web:3000
+    ports: ["127.0.0.1:28108:4000"]
+    volumes: ["./infra/litellm:/config:ro"]
+    networks: [core-net, agents-net, obs-net, models]
+    mem_limit: 2g
+    healthcheck:
+      <<: *health
+      test: [CMD, python3, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=4)"]
+      start_period: 90s
+      retries: 30
+
+  # ------------------------------------------------------------------ data
+  seed: # chạy một lần rồi thoát
+    profiles: [data]
+    image: vin-day28/pipeline # do service pipeline build
+    pull_policy: never
+    command: [python, -m, pipeline.seed.load, --seed, "${SEED:-28}"]
+    environment:
+      SEED_DSN: postgresql://postgres:${PG_ADMIN_PASSWORD}@postgres:5432/capstone
+    networks: [core-net]
+    mem_limit: 512m
+
+  connect:
+    <<: *service
+    profiles: [data]
+    image: quay.io/debezium/connect:3.2.0.Final
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: day28-connect
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+      # Chỉ có một worker nên không cần chờ worker khác quay lại (mặc định 5 phút) sau khi Kafka gián đoạn.
+      CONNECT_SCHEDULED_REBALANCE_MAX_DELAY_MS: "5000"
+      HEAP_OPTS: -Xms256m -Xmx768m
+      # Mật khẩu lấy từ môi trường, nên REST API chỉ trả về ${env:CDC_PASSWORD}, không trả giá trị thật.
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CDC_PASSWORD: ${CDC_PASSWORD}
+    volumes: ["./infra/connect:/config:ro"]
+    ports: ["127.0.0.1:28115:8083"]
+    networks: [core-net]
+    mem_limit: 1300m
+    healthcheck:
+      <<: *health
+      test: [CMD, sh, /config/health.sh]
+      start_period: 60s
+
+  register-cdc: # chạy một lần rồi thoát
+    profiles: [data]
+    image: quay.io/debezium/connect:3.2.0.Final
+    entrypoint: [sh, /config/register.sh]
+    volumes: ["./infra/connect:/config:ro"]
+    networks: [core-net]
+    mem_limit: 256m
+
+  pipeline:
+    <<: *service
+    profiles: [data]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: pipeline, GROUP: pipeline }
+    image: vin-day28/pipeline
+    command: [python, -m, pipeline.main]
+    environment:
+      KAFKA_SERVERS: kafka:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      SERVING_DSN: postgresql://ingest:${INGEST_DB_PASSWORD}@postgres:5432/capstone
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      LITELLM_URL: http://litellm:4000
+      LITELLM_KEY: ${LITELLM_KEY_PIPELINE}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+    ports: ["127.0.0.1:28116:8000"]
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./data/documents:/documents:ro # đổi tài liệu không cần build lại
+    networks: [core-net, agents-net, obs-net]
+    mem_limit: 2g
+    healthcheck: &py-health
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+  airflow-init: # chạy một lần rồi thoát
+    <<: *airflow
+    restart: "no"
+    entrypoint: [bash, -c]
+    command:
+      - >-
+        airflow db migrate >/dev/null &&
+        (airflow users create --username admin --password "$$ADMIN_PASSWORD" --role Admin
+        --firstname Day28 --lastname Admin --email admin@example.com >/dev/null 2>&1 || true) &&
+        echo "Airflow: CSDL và tài khoản admin đã sẵn sàng"
+    environment:
+      <<: *airflow-env
+      ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+
+  airflow:
+    <<: *airflow
+    command: webserver
+    ports: ["127.0.0.1:28102:8080"]
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, "http://127.0.0.1:8080/health"]
+      start_period: 90s
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, "http://127.0.0.1:8974/health"]
+      start_period: 90s
+
+  # ------------------------------------------------------------------ agents
+  mcp-data:
+    <<: *service
+    profiles: [agents]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: mcp_servers, GROUP: mcp }
+    image: vin-day28/mcp
+    command: [python, -m, mcp_servers.data]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      APP_DSN: postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone
+      PIPELINE_URL: http://pipeline:8000
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+    ports: ["127.0.0.1:28112:8000"]
+    networks: [core-net, agents-net, obs-net]
+    mem_limit: 384m
+    healthcheck: *py-health
+
+  mcp-knowledge:
+    <<: *service
+    profiles: [agents]
+    image: vin-day28/mcp # do mcp-data build
+    pull_policy: never
+    command: [python, -m, mcp_servers.knowledge]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      LITELLM_URL: http://litellm:4000
+      LITELLM_KEY: ${LITELLM_KEY_KNOWLEDGE}
+    ports: ["127.0.0.1:28113:8000"]
+    networks: [agents-net, obs-net]
+    mem_limit: 384m
+    healthcheck: *py-health
+
+  mcp-actions:
+    <<: *service
+    profiles: [agents]
+    image: vin-day28/mcp # do mcp-data build
+    pull_policy: never
+    command: [python, -m, mcp_servers.actions]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      APP_DSN: postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone
+    ports: ["127.0.0.1:28114:8000"]
+    networks: [core-net, agents-net, obs-net]
+    mem_limit: 384m
+    healthcheck: *py-health
+
+  research-agent:
+    <<: *service
+    profiles: [agents]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: research_agent, GROUP: research }
+    image: vin-day28/research-agent
+    command: [python, -m, research_agent.main]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      A2A_TOKEN: ${A2A_TOKEN}
+      A2A_URL: http://research-agent:8000/
+      LITELLM_URL: http://litellm:4000
+      LITELLM_KEY: ${LITELLM_KEY_RESEARCH}
+    ports: ["127.0.0.1:28111:8000"]
+    networks: [agents-net, obs-net]
+    mem_limit: 384m
+    healthcheck: *py-health
+
+  sandbox-image: # chỉ để build image chạy mã lạ, không bao giờ được bật
+    profiles: [build-only]
+    build: ./infra/sandbox
+    image: vin-day28/sandbox
+
+  sandbox-runner:
+    <<: *service
+    profiles: [agents]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: sandbox_runner, GROUP: sandbox }
+    image: vin-day28/sandbox-runner
+    command: [python, -m, sandbox_runner.main]
+    # Cần root để đọc docker.sock. Ai chiếm được service này là điều khiển được Docker, nên nó không publish cổng,
+    # nằm ở mạng nội bộ riêng, bỏ hết capability, FS chỉ đọc, và không cho người gọi chọn image, mount hay mạng.
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [sandbox-net]
+    mem_limit: 384m
+    healthcheck: *py-health
+
+  agent-api:
+    <<: *service
+    profiles: [agents]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: agent_api, GROUP: agent }
+    image: vin-day28/agent-api
+    command: [python, -m, agent_api.main]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD}
+      CHECKPOINT_DSN: postgresql://agent_state:${AGENT_DB_PASSWORD}@postgres:5432/agent
+      LITELLM_URL: http://litellm:4000
+      LITELLM_KEY: ${LITELLM_KEY_AGENT}
+      SANDBOX_URL: http://sandbox-runner:8000
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      RESEARCH_URL: http://research-agent:8000
+      LANGFUSE_URL: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      A2A_TOKEN: ${A2A_TOKEN}
+    ports: ["127.0.0.1:28101:8000"]
+    networks: [core-net, agents-net, obs-net, sandbox-net]
+    mem_limit: 512m
+    healthcheck: *py-health
+
+  # ------------------------------------------------------------------ observability
+  clickhouse:
+    <<: *service
+    profiles: [observability]
+    image: clickhouse/clickhouse-server:25.8.33.6-alpine
+    environment:
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: default
+      TZ: UTC
+    volumes:
+      - clickhousedata:/var/lib/clickhouse
+      - ./infra/clickhouse/small.xml:/etc/clickhouse-server/config.d/small.xml:ro
+    ulimits: { nofile: { soft: 262144, hard: 262144 } }
+    networks: [obs-net]
+    mem_limit: 3g
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8123/ping"]
+
+  redis:
+    <<: *service
+    profiles: [observability]
+    image: redis:7.2.11-alpine
+    command: [sh, -c, 'exec redis-server --requirepass "$$REDISCLI_AUTH" --maxmemory 200mb --maxmemory-policy noeviction --save ""']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    networks: [obs-net]
+    mem_limit: 256m
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, "redis-cli ping | grep -q PONG"]
+
+  langfuse-web:
+    <<: *service
+    profiles: [observability]
+    image: langfuse/langfuse:3.227.1
+    environment:
+      <<: *langfuse-env
+      HOSTNAME: 0.0.0.0
+      NEXTAUTH_URL: http://127.0.0.1:28109
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
+      AUTH_DISABLE_SIGNUP: "true"
+      LANGFUSE_INIT_ORG_ID: vin-day28
+      LANGFUSE_INIT_ORG_NAME: Vin Day 28
+      LANGFUSE_INIT_PROJECT_ID: data-assistant
+      LANGFUSE_INIT_PROJECT_NAME: Trợ lý dữ liệu
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LANGFUSE_INIT_USER_EMAIL: admin@example.com
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_ADMIN_PASSWORD}
+    ports: ["127.0.0.1:28109:3000"]
+    networks: [core-net, obs-net]
+    mem_limit: 3g
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/api/public/health"]
+      start_period: 120s
+
+  langfuse-worker:
+    <<: *service
+    profiles: [observability]
+    image: langfuse/langfuse-worker:3.227.1
+    environment:
+      <<: *langfuse-env
+      HOSTNAME: 0.0.0.0
+    networks: [core-net, obs-net]
+    mem_limit: 1536m
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3030/api/health"]
+      start_period: 120s
+
+  prometheus:
+    <<: *service
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/rules:/etc/prometheus/rules:ro
+      - promdata:/prometheus
+    secrets: [qdrant_api_key]
+    ports: ["127.0.0.1:28106:9090"]
+    networks: [agents-net, obs-net, sandbox-net, models] # hai mạng cuối chỉ để đọc metrics
+    mem_limit: 512m
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9090/-/ready"]
+
+  grafana:
+    <<: *service
+    profiles: [observability]
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/day28.json
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports: ["127.0.0.1:28105:3000"]
+    networks: [obs-net]
+    mem_limit: 512m
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/api/health"]
+
+secrets:
+  qdrant_api_key:
+    environment: QDRANT_API_KEY
+
+networks:
+  core-net:
+  agents-net:
+  obs-net:
+  models: { internal: true }
+  sandbox-net: { internal: true }
+
+volumes:
+  pgdata:
+  kafkadata:
+  miniodata:
+  qdrantdata:
+  airflowlogs:
+  clickhousedata:
+  promdata:
+  grafanadata:

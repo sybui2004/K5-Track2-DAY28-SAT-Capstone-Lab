@@ -1,0 +1,7 @@
+# Chồng lên compose.yaml khi chạy `make up LOCAL=1`: alias `llm` trỏ vào Qwen trên máy, không gọi nhà cung cấp nào.
+services:
+  litellm:
+    environment:
+      LLM_MODEL: openai/qwen
+      LLM_API_BASE: http://qwen:8080/v1
+      LLM_API_KEY: khong-can-khoa
