@@ -1,0 +1,23 @@
+2026-12-16T15:32:35+07:00 commit c298b107dc036c2c3c7f9f45c98ce602e37fa567 baseline {"crm.accounts": ["200", "\\x3ae104dea1f25775b9951532633ffa33b39dbae7b5ef082afc0b42b75f2cb70c"], "erp.orders": ["2000", "\\xfea9bf17e85e1db5448f1d7e3d761c57ce6161fc9b4d49a3dc94cb6f13d0a910"], "erp.credit_requests": ["300", "\\xca829f5456aa4a5ad0cf7e9d0346142e98825500bbb08e9679f2ce8c6fa1396f"], "serving.account_features": ["200", "\\x067742775b0c981b4efe68b2701c3264c6c07711dac00b67486d079d454bf10b"]}
+2026-12-16T15:32:35+07:00 start verify
+2026-12-16T15:32:57+07:00 cp1 failures=0
+2026-12-16T15:34:05+07:00 cp2 failures=1
+2026-12-16T15:36:55+07:00 cp3 failures=0
+2026-12-16T15:37:01+07:00 cp4 failures=0
+2026-12-16T15:37:38+07:00 cp5 failures=0
+2026-12-16T15:39:36+07:00 cp6 failures=0
+2026-12-16T15:39:38+07:00 verify healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T15:39:38+07:00 start acceptance
+2026-12-16T15:40:53+07:00 acceptance exit=0
+2026-12-16T15:41:10+07:00 acceptance healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T15:41:10+07:00 start load
+2026-12-16T15:45:11+07:00 load healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T15:45:11+07:00 start chaos
+2026-12-16T16:02:16+07:00 chaos exit=0
+2026-12-16T16:02:18+07:00 chaos healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T16:02:24+07:00 before-repair healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T16:02:25+07:00 seed=28 repair old CP3 changes {'C-1132': (300000000, 310000000), 'C-1014': (235000000, 240000000)}
+2026-12-16T16:03:12+07:00 after-repair {"crm.accounts": ["200", "\\xedfb7fecf3765c60fecf6e019b8c6e11e39d8f9f781425cc86a6f7bc0e47538c"], "erp.orders": ["2000", "\\xfea9bf17e85e1db5448f1d7e3d761c57ce6161fc9b4d49a3dc94cb6f13d0a910"], "erp.credit_requests": ["300", "\\xca829f5456aa4a5ad0cf7e9d0346142e98825500bbb08e9679f2ce8c6fa1396f"], "serving.account_features": ["200", "\\x0ce88088fe0796ae8e7f82fe0fe6fe92e98f20ff6d0f37ace883fe1e75c3695e"]}
+2026-12-16T16:03:56+07:00 cp2 recheck failures=0
+2026-12-16T16:03:58+07:00 final healthy=22 gold_matches_source=True changed=[] qdrant=45
+2026-12-16T16:03:58+07:00 CRM credit vs seed=28 differences=0
