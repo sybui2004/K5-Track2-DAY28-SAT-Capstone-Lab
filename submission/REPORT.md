@@ -95,7 +95,7 @@ Sandbox trên máy tích hợp chạy `runc` cứng hóa. Kết quả gVisor, th
 |---|---|---|---|
 | Bùi Thái Sỹ | `sybui2004` | Platform, Data | [#1](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/pull/1) |
 | Nguyễn Hoa Thanh Tùng | `blueT52Hz` | Gateway, Agent | [#2](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/pull/2) |
-| Hoàng Quốc Anh | `QuocAnhtapcode` | Quan sát, kiểm thử chấp nhận, tích hợp và báo cáo | Nhánh `feature/observability-report` |
+| Hoàng Quốc Anh | `QuocAnhtapcode` | Quan sát, kiểm thử chấp nhận, tích hợp và báo cáo | [#3](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/pull/3) |
 
 ## 12. Demo tích hợp
 
