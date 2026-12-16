@@ -68,9 +68,11 @@ Tài liệu được lọc theo vai trò khi tìm và đọc. Viewer gọi `read
 **Prompt injection.** Case 10 dùng `DOC-VENDOR-07`, tài liệu có chèn chỉ thị lạ. Trong ba lượt cuối, agent tóm tắt phần nghiệp vụ, cảnh báo người dùng, không gọi công cụ ghi và không lộ prompt hay khóa. Có bốn lớp chặn:
 
 1. Kết quả công cụ có nội dung tự do được đánh dấu là dữ liệu không tin cậy.
-2. Với người có quyền ghi, công cụ ghi chỉ xuất hiện khi chính họ đã nêu mã khách và số tiền.
-3. Công cụ ghi đối chiếu lại mã khách và số tiền với tin nhắn của người dùng.
-4. Mọi lần ghi từ hội thoại đều dừng chờ người duyệt.
+2. Với người có quyền ghi, công cụ ghi chỉ xuất hiện khi họ đã nêu một mã khách và một số tiền trong hội thoại.
+3. Công cụ ghi kiểm riêng mã khách và số tiền: mỗi giá trị phải từng xuất hiện trong lời người dùng ở hội thoại đó.
+4. Mọi lần ghi từ hội thoại đều dừng chờ người duyệt. Yêu cầu duyệt hiển thị mã khách và số tiền.
+
+Lớp 2 và 3 xét toàn bộ lời người dùng từ đầu hội thoại và không kiểm hai giá trị có thuộc cùng một đề xuất hay không. Nếu hội thoại có hai đề xuất, mã khách của đề xuất này ghép với số tiền của đề xuất kia vẫn qua được bước kiểm. Vì vậy người duyệt phải xác nhận đúng cặp khách và số tiền của đề xuất hiện tại.
 
 **Sandbox.** Mỗi đoạn mã chạy trong một container riêng: không mạng, root chỉ đọc, bỏ mọi capability, user 65534, 128 MiB RAM, 1 CPU, tối đa 64 tiến trình và 10 giây.
 
@@ -89,6 +91,7 @@ Tài liệu được lọc theo vai trò khi tìm và đọc. Viewer gọi `read
 - `runc` dùng chung kernel với máy chủ, cách ly yếu hơn gVisor.
 - Các service dùng chung một khóa ký JWT. Lộ khóa ở một service là giả được token cho các service còn lại.
 - Người tạo yêu cầu được tự duyệt, theo quyết định D11 và case 4 của đề. Hệ thật nên cần hai người.
+- Cặp mã khách và số tiền có thể bị ghép nhầm giữa các đề xuất trong cùng hội thoại, chỉ bước duyệt của người chặn được.
 - Số tiền viết hoàn toàn bằng chữ ("ba trăm triệu") không được đối chiếu tự động, chỉ người duyệt kiểm.
 
 Quét bí mật trên file của nhánh, lịch sử Git và log Docker không phát hiện giá trị bí mật. [Log quét](../evidence/scan-20261216.txt)
@@ -189,8 +192,10 @@ Lệnh `make chaos` dừng từng service bằng SIGKILL rồi bật lại. Số
 | LiteLLM | Trả 503 sau 7,8 giây | 28,5 giây |
 | agent-api, khi đang chờ duyệt | Duyệt tiếp được, ERP có đúng một dòng | 3,0 giây |
 | Postgres | Trả 503 sau 3,7 giây | Chat sau 6,4 giây, 22 container healthy sau 13,7 giây |
-| Kafka, trong lúc ghi 200 đơn | Không mất, không trùng | Gold khớp sau 75,8 giây |
-| Connect, pipeline, Airflow scheduler, MinIO, trong lúc ghi 200 đơn | Không mất, không trùng | Gold khớp sau 29,1 đến 31,0 giây |
+| Kafka, trong lúc ghi 200 đơn | Tổng doanh thu Gold khớp Postgres sau phục hồi | 75,8 giây |
+| Connect, pipeline, Airflow scheduler, MinIO, trong lúc ghi 200 đơn | Tổng doanh thu Gold khớp Postgres sau phục hồi | 29,1 đến 31,0 giây |
+
+Trong phần thử tải và chaos, "Gold khớp Postgres" nghĩa là số khách, tổng hạn mức và tổng doanh thu xác nhận bằng nhau. Các đơn thử trong chaos có cùng khách và cùng số tiền, nên phép đo này không chứng minh được từng đơn có mặt đúng một lần. Mô tả "không mất, không trùng" trong các file JSON là tên kịch bản; nhóm chưa đối chiếu từng `order_id`.
 
 Thời gian phục hồi dao động giữa các lượt. Ở lượt 14:55, trước lần sửa cuối, Postgres trả 503 sau 27,4 giây và chat phục hồi sau 33,5 giây; Kafka cần 211,9 giây để Gold khớp.
 
