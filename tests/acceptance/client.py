@@ -23,7 +23,7 @@ class User:
     def chat(self, message: str, thread: str) -> dict:
         status, r = self._send("/chat", {"message": message, "thread_id": thread})
         if status != 200:
-            raise RuntimeError(f"/chat trả HTTP {status}: {str(r)[:300]}")
+            raise RuntimeError(f"/chat trả HTTP {status}: {r}")
         return r
 
     def resume(self, thread: str, approve: bool):
