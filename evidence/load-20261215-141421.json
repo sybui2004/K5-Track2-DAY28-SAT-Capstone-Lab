@@ -1,0 +1,87 @@
+{
+ "started_at": "2026-12-15T14:14:21.586796+07:00",
+ "tools": [
+  {
+   "dong_thoi": 1,
+   "so_request": 50,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 0.53,
+   "p95": 0.88,
+   "max": 1.09,
+   "request_moi_giay": 1.72
+  },
+  {
+   "dong_thoi": 10,
+   "so_request": 200,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 2.78,
+   "p95": 3.2,
+   "max": 3.41,
+   "request_moi_giay": 3.56
+  },
+  {
+   "dong_thoi": 50,
+   "so_request": 200,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 12.55,
+   "p95": 17.51,
+   "max": 18.97,
+   "request_moi_giay": 3.45
+  }
+ ],
+ "same_key": {
+  "request": 20,
+  "http_200": 20,
+  "so_dong_trong_erp": 1
+ },
+ "chat": [
+  {
+   "dong_thoi": 1,
+   "so_request": 10,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 3.41,
+   "p95": 6.8,
+   "max": 6.8,
+   "request_moi_giay": 0.26
+  },
+  {
+   "dong_thoi": 5,
+   "so_request": 10,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 3.45,
+   "p95": 7.39,
+   "max": 7.39,
+   "request_moi_giay": 1.01
+  },
+  {
+   "dong_thoi": 10,
+   "so_request": 20,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 4.08,
+   "p95": 9.76,
+   "max": 12.3,
+   "request_moi_giay": 1.63
+  },
+  {
+   "dong_thoi": 20,
+   "so_request": 40,
+   "loi": 0,
+   "tra_loi_sai": 0,
+   "p50": 6.51,
+   "p95": 13.7,
+   "max": 14.01,
+   "request_moi_giay": 2.31
+  }
+ ],
+ "cdc": {
+  "so_don": 5000,
+  "giay_toi_khi_gold_khop_sau_khi_them": 58.4,
+  "giay_toi_khi_gold_khop_sau_khi_xoa": 60.8
+ }
+}

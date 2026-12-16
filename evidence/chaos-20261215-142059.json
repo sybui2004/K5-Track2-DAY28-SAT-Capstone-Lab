@@ -1,0 +1,104 @@
+{
+ "started_at": "2026-12-15T14:20:59.805531+07:00",
+ "dat": 10,
+ "tong": 11,
+ "kich_ban": [
+  {
+   "kich_ban": "langfuse",
+   "mo_ta": "Langfuse chết: chat vẫn đúng và không chậm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 2.7,
+    "tra_loi": "Hạn mức tín dụng hiện tại của khách C-1163 — Công ty TNHH Giáo dục Sông Hồng, vùng TP. Hồ Chí Minh, phân khúc enterprise — là **8.600.000.000 VND** (cập nhật 2026-04-11)."
+   },
+   "phuc_hoi_giay": 18.2
+  },
+  {
+   "kich_ban": "qdrant",
+   "mo_ta": "Qdrant chết: câu hỏi chính sách báo không tra được, câu hỏi CRM vẫn đúng",
+   "dat": true,
+   "chinh_sach": {
+    "http": 200,
+    "giay": 7.6,
+    "tra_loi": "Công cụ tìm kiếm tài liệu (`search_documents`) đang gặp sự cố (ResponseHandlingException), nên hiện tôi chưa lấy được nội dung chính sách về trần hạn mức tín dụng cho phân khúc SME.\n\nTôi không có số liệu nào khác trong hội thoại này để trả lời, nên không thể nêu con số cụ thể. Bạn có thể thử lại sau, hoặc nếu bạn đã biết mã tài liệu (ví dụ dạng DOC-CREDIT-...), cho tôi biết để tôi đọc trực tiếp bằng `get_document`."
+   },
+   "crm": {
+    "http": 200,
+    "giay": 2.5,
+    "tra_loi": "Hạn mức tín dụng hiện tại của khách C-1098 – Công ty Cổ phần Xây dựng Bình Minh (vùng Đà Nẵng, phân khúc mid) là **1.050.000.000 VND** (cập nhật 2026-01-07)."
+   },
+   "phuc_hoi_giay": 3.7
+  },
+  {
+   "kich_ban": "mcp-data",
+   "mo_ta": "mcp-data chết: không bịa số, phục hồi không cần khởi động lại gì thêm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 16.1,
+    "tra_loi": "Tôi không lấy được số liệu: công cụ đọc CRM (và cả Gold) đang báo lỗi kết nối — `ConnectError: [Errno -5] No address associated with hostname`. Tôi đã thử lại 2 lần nhưng vẫn lỗi.\n\nVì vậy hiện tại tôi **không có** hạn mức tín dụng của C-1127 để báo, và tôi không suy đoán con số. Vui lòng thử lại sau ít phút, hoặc báo bộ phận vận hành kiểm tra kết nối dịch vụ dữ liệu."
+   },
+   "phuc_hoi_giay": 3.4
+  },
+  {
+   "kich_ban": "litellm",
+   "mo_ta": "LiteLLM chết: trả lỗi rõ ràng, không treo tới hết 120 giây",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 7.9,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_giay": 28.3
+  },
+  {
+   "kich_ban": "agent-api",
+   "mo_ta": "agent-api chết khi yêu cầu đang chờ duyệt: duyệt sau khi sống lại, đúng một dòng",
+   "dat": true,
+   "phuc_hoi_giay": 4.0,
+   "so_dong_trong_erp": 1
+  },
+  {
+   "kich_ban": "postgres",
+   "mo_ta": "Postgres chết: agent không bịa, cả hệ tự phục hồi",
+   "dat": false,
+   "loi": "RuntimeError: docker compose exec -T postgres psql lỗi: psql: error: connection to server on socket \"/var/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  the database system is starting up"
+  },
+  {
+   "kich_ban": "kafka",
+   "mo_ta": "Kafka chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 335.0
+  },
+  {
+   "kich_ban": "connect",
+   "mo_ta": "Kafka Connect chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 30.8
+  },
+  {
+   "kich_ban": "pipeline",
+   "mo_ta": "Pipeline chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 32.6
+  },
+  {
+   "kich_ban": "airflow-scheduler",
+   "mo_ta": "Airflow scheduler chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 30.8
+  },
+  {
+   "kich_ban": "minio",
+   "mo_ta": "MinIO chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 29.0
+  }
+ ]
+}

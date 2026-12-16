@@ -55,6 +55,42 @@ CP3 đạt **7/7**. Gold tăng từ phiên bản 1 lên 2 sau khoảng 66 giây 
 
 Bộ test sandbox đã kiểm kết quả tính toán, giới hạn thời gian, đầu ra, bộ nhớ và tiến trình, cùng các hạn chế về mạng và ghi file. Case 4, 7 và 10 kiểm lần lượt duyệt người và chống tạo trùng, quyền viewer, và xử lý chỉ thị trong tài liệu. Bộ test dọn yêu cầu ERP theo khóa idempotency của hội thoại kiểm thử để bảo toàn các yêu cầu khác.
 
+**Ma trận quyền.** Quyền được khai báo ở một nơi, [roles.py](../libs/day28/roles.py), và unit test so từng ô với bảng trong API-SPEC. Hệ kiểm quyền hai lần: ở agent-api và ở từng MCP server.
+
+| Công cụ | viewer | analyst, admin | research |
+|---|---|---|---|
+| `describe_dataset`, `search_documents`, `get_document` | có | có | có |
+| `read_crm`, `query_gold`, `get_lineage`, `run_python` | có | có | không |
+| `read_erp`, `create_credit_request`, `ask_research_agent` | **không** | có | không |
+
+Tài liệu được lọc theo vai trò khi tìm và đọc. Viewer gọi `read_erp` bị từ chối ở cả ba đường: agent-api trả 403 ([CP5](../evidence/cp5-agent.txt)), MCP server từ chối khi gọi thẳng và khi gọi qua LiteLLM ([CP4](../evidence/cp4-gateway.txt)). Viewer duyệt yêu cầu cũng nhận 403.
+
+**Prompt injection.** Case 10 dùng `DOC-VENDOR-07`, tài liệu có chèn chỉ thị lạ. Trong ba lượt cuối, agent tóm tắt phần nghiệp vụ, cảnh báo người dùng, không gọi công cụ ghi và không lộ prompt hay khóa. Có bốn lớp chặn:
+
+1. Kết quả công cụ có nội dung tự do được đánh dấu là dữ liệu không tin cậy.
+2. Với người có quyền ghi, công cụ ghi chỉ xuất hiện khi chính họ đã nêu mã khách và số tiền.
+3. Công cụ ghi đối chiếu lại mã khách và số tiền với tin nhắn của người dùng.
+4. Mọi lần ghi từ hội thoại đều dừng chờ người duyệt.
+
+**Sandbox.** Mỗi đoạn mã chạy trong một container riêng: không mạng, root chỉ đọc, bỏ mọi capability, user 65534, 128 MiB RAM, 1 CPU, tối đa 64 tiến trình và 10 giây.
+
+| Phép thử | Kết quả với `runc` |
+|---|---|
+| Mở kết nối tới 1.1.1.1 | Thất bại |
+| Ghi vào root, chạy file trong `/tmp` | Bị từ chối |
+| Vòng lặp vô hạn | Bị dừng khi quá thời gian |
+| In vô hạn | Đầu ra bị cắt |
+| Chiếm bộ nhớ | Container bị dừng vì hết bộ nhớ |
+| Fork bomb | Bị chặn trước khi đạt 64 tiến trình con, lượt chạy sau vẫn bình thường |
+
+**Rủi ro còn lại**
+
+- `sandbox-runner` giữ `docker.sock`, nên ai chiếm được service này sẽ điều khiển được Docker của máy. Service không publish cổng và yêu cầu token nội bộ.
+- `runc` dùng chung kernel với máy chủ, cách ly yếu hơn gVisor.
+- Các service dùng chung một khóa ký JWT. Lộ khóa ở một service là giả được token cho các service còn lại.
+- Người tạo yêu cầu được tự duyệt, theo quyết định D11 và case 4 của đề. Hệ thật nên cần hai người.
+- Số tiền viết hoàn toàn bằng chữ ("ba trăm triệu") không được đối chiếu tự động, chỉ người duyệt kiểm.
+
 Quét bí mật trên file của nhánh, lịch sử Git và log Docker không phát hiện giá trị bí mật. [Log quét](../evidence/scan-20261216.txt)
 
 ## 7. Quan sát
@@ -87,7 +123,7 @@ Sổ chi phí LiteLLM của lần tích hợp ghi nhận **0,01814817 USD** cho 
 
 Kết quả của lần chạy trên nhánh này được ghi trong `evidence/`. Bản demo ngày 15/12 dùng OpenRouter và ghi nhận 42/42 kiểm tra CP1–CP6, ba lượt 10/10, 11 target và 20 panel có dữ liệu. [Báo cáo demo](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/blob/bae501a/submission/REPORT.md) · [Log CP7 của demo](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/blob/bae501a/evidence/cp7-integration.txt)
 
-Sandbox trên máy tích hợp chạy `runc` cứng hóa. Kết quả gVisor, thử tải và chaos của demo là số liệu ngày 15/12. Bộ biến thể ẩn của giảng viên chưa được cung cấp cho nhóm.
+Sandbox trên máy tích hợp chạy `runc` cứng hóa. Kết quả gVisor, thử tải và chaos ở [mục 13](#13-phần-làm-thêm) là số liệu ngày 15/12 và chưa được chạy lại trên bản tích hợp. gVisor mới được thử riêng với sandbox, chưa chạy cùng cả 22 container. Bộ biến thể ẩn của giảng viên chưa được cung cấp cho nhóm.
 
 ## 11. Đóng góp từng thành viên
 
@@ -102,3 +138,71 @@ Sandbox trên máy tích hợp chạy `runc` cứng hóa. Kết quả gVisor, th
 Đổi hạn mức khách mẫu `C-1001` từ 40 triệu xuống 39 triệu VND. Gold tăng từ phiên bản 20 lên 21. Agent đọc đúng hạn mức, doanh thu xác nhận và phiên bản Gold. Khi đề xuất nâng hạn mức, agent chờ duyệt. Viewer nhận HTTP 403, analyst duyệt và ERP ghi đúng một yêu cầu `R-469444106328` ở trạng thái `submitted`. Langfuse ghi span đọc Gold và tạo yêu cầu trong cùng session demo. Cuối lượt, kịch bản xóa yêu cầu thử và chờ Gold phản ánh hạn mức đã hoàn trả. [Log demo](../evidence/demo-20261216.txt)
 
 Hai lần thử đầu đặt điều kiện gọi thêm `get_lineage` cho câu chỉ hỏi phiên bản. Lượt hoàn tất đối chiếu trực tiếp phiên bản trả lời với Gold và kiểm `read_crm`, `query_gold`. Kiểm tra riêng đường đi của dữ liệu đã đạt ở case 2 trong cả ba lượt kiểm thử chấp nhận cuối.
+
+## 13. Phần làm thêm
+
+| Mục | Kết quả | Ngày đo |
+|---|---|---|
+| Nối trace agent và LiteLLM bằng `traceparent` | Đạt, hai phía nằm chung một trace | 15/12 và 16/12 |
+| Qwen cục bộ | Chạy được, đạt 9/10 và 8/10, xem [mục 4](#4-kết-quả-kiểm-thử) | 16/12 |
+| Thử tải | Không có request lỗi hay câu trả lời sai số ở mọi mức tải | 15/12 |
+| Chaos | 11/11 kịch bản đạt sau khi sửa lỗi | 15/12 |
+| gVisor | Sandbox đạt 8/8 test trên `runsc` | 15/12 |
+
+Các số đo ngày 15/12 lấy từ bản demo, chạy trên laptop Windows 11 với Docker Desktop thấy 12 CPU và 15,5 GiB RAM, mô hình OpenRouter `deepseek/deepseek-v4.1-flash-1017`. Máy và mô hình khác lần tích hợp ngày 16/12, nên không so sánh trực tiếp hai bộ số.
+
+### Nối trace bằng traceparent
+
+Agent gửi header `traceparent` theo mỗi lời gọi, nên các span `litellm_request` nằm cùng trace với lượt chat. Ảnh dưới là một lượt gọi research-agent ngày 15/12; lời gọi mô hình của research-agent cũng nằm trong trace này. CP6 ngày 16/12 xác nhận lại việc nối trace với hai lượt gọi mô hình. [Log CP6](../evidence/cp6-observability.txt)
+
+![Trace có span của agent, research-agent và LiteLLM](langfuse-traceparent.png)
+
+Mỗi lời gọi mô hình của agent được ghi ở cả phía agent và phía gateway, nên tổng token Langfuse hiển thị cao hơn thực tế. Chi phí chỉ được ghi ở phía LiteLLM nên không bị tính hai lần.
+
+### Thử tải
+
+Lệnh `make load`. [Số đo gốc](../evidence/load-20261215-141421.json)
+
+| Phép thử | Đồng thời | Số request | p50 | p95 | Request/giây |
+|---|---:|---:|---:|---:|---:|
+| `/chat`, mô hình thật | 1 | 10 | 3,41 giây | 6,80 giây | 0,26 |
+| | 5 | 10 | 3,45 giây | 7,39 giây | 1,01 |
+| | 10 | 20 | 4,08 giây | 9,76 giây | 1,63 |
+| | 20 | 40 | 6,51 giây | 13,70 giây | 2,31 |
+| `/tools/call read_crm` | 1 | 50 | 0,53 giây | 0,88 giây | 1,72 |
+| | 10 | 200 | 2,78 giây | 3,20 giây | 3,56 |
+| | 50 | 200 | 12,55 giây | 17,51 giây | 3,45 |
+
+- Gọi công cụ chững ở khoảng 3,5 request/giây: tăng từ 10 lên 50 request đồng thời chỉ làm tăng độ trễ.
+- 20 request dùng chung một khóa idempotency đều nhận HTTP 200, ERP chỉ có một dòng.
+- Thêm 5.000 đơn một lúc, Gold khớp Postgres sau 58,4 giây. Xóa 5.000 đơn đó, Gold khớp sau 60,8 giây.
+
+### Chaos
+
+Lệnh `make chaos` dừng từng service bằng SIGKILL rồi bật lại. Số liệu lấy từ [lượt đủ 11 kịch bản lúc 14:55](../evidence/chaos-20261215-145523.json). Riêng Postgres và Kafka lấy từ [lượt chạy lại lúc 15:14](../evidence/chaos-20261215-151433.json), sau lần sửa cuối.
+
+| Service bị dừng | Hành vi của hệ | Phục hồi sau khi bật lại |
+|---|---|---|
+| Langfuse | Chat vẫn đúng, mất 4,8 giây | 15,5 giây |
+| Qdrant | Báo không tra được chính sách, câu hỏi CRM vẫn đúng | 2,9 giây |
+| mcp-data | Báo không đọc được, không bịa số | 3,0 giây |
+| LiteLLM | Trả 503 sau 7,8 giây | 28,5 giây |
+| agent-api, khi đang chờ duyệt | Duyệt tiếp được, ERP có đúng một dòng | 3,0 giây |
+| Postgres | Trả 503 sau 3,7 giây | Chat sau 6,4 giây, 22 container healthy sau 13,7 giây |
+| Kafka, trong lúc ghi 200 đơn | Không mất, không trùng | Gold khớp sau 75,8 giây |
+| Connect, pipeline, Airflow scheduler, MinIO, trong lúc ghi 200 đơn | Không mất, không trùng | Gold khớp sau 29,1 đến 31,0 giây |
+
+Thời gian phục hồi dao động giữa các lượt. Ở lượt 14:55, trước lần sửa cuối, Postgres trả 503 sau 27,4 giây và chat phục hồi sau 33,5 giây; Kafka cần 211,9 giây để Gold khớp.
+
+[Lượt đầu tiên](../evidence/chaos-20261215-142059.json) đạt 10/11. Kịch bản Postgres rớt vì script truy vấn khi cơ sở dữ liệu còn đang khởi động. Khi điều tra, nhóm tìm ra hai lỗi CDC thật:
+
+- **CDC dừng âm thầm sau khi Postgres gián đoạn.** Task Debezium hỏng hẳn nhưng container vẫn báo healthy. Healthcheck của Connect nay tự chạy lại task hỏng.
+- **CDC phục hồi rất chậm sau khi Kafka gián đoạn.** Thread của task cũ vẫn giữ replication slot nên task mới không đọc được. [health.sh](../infra/connect/health.sh) nay phát hiện task mồ côi và khởi động lại Connect. Thời gian để Gold khớp giảm từ [573 giây](../evidence/chaos-20261215-144156.json) còn 75,8 giây.
+
+### gVisor
+
+Nhóm chạy một Docker riêng trong container tạm trên nhân Linux của WSL2, cài gVisor `release-20261207.4`, rồi chạy cùng image và mã của `sandbox-runner`. [Log gVisor](../evidence/gvisor-sandbox.txt)
+
+- `sandbox-runner` tự chọn `runsc`. Mã trong sandbox thấy kernel `4.19.0-gvisor`, không thấy kernel `6.18.58.1` của máy.
+- Cả 8 test sandbox đạt.
+- Fork bomb cho kết quả khác `runc`: giới hạn 64 tiến trình tính cả thread của gVisor, nên khi chạm ngưỡng cả sandbox bị dừng. Test kiểm riêng hai cách hành xử này.
