@@ -42,6 +42,12 @@ def credit_request_key(thread: str, account: str, amount: int) -> str:
     return hashlib.sha256(f"{thread}|{account}|{amount}".encode()).hexdigest()
 
 
+def request_ids(key: str) -> list[str]:
+    if not re.fullmatch(r"[0-9a-f]{64}", key):
+        raise ValueError("Khóa yêu cầu phải là SHA-256 ở dạng hex")
+    return [row[0] for row in sql(f"SELECT id FROM erp.credit_requests WHERE idempotency_key = '{key}'")]
+
+
 def clean_credit_requests(keys: set[str]) -> list[str]:
     if not keys:
         return []

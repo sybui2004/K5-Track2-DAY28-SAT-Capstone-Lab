@@ -278,23 +278,31 @@ def _():
     print("    -> gold_version", gold_version())
 
 
+def restore_credit(acc: str, credit: str) -> None:
+    sql(f"UPDATE crm.accounts SET credit_vnd = {int(credit)} WHERE id = '{acc}'")
+    eventually(lambda: (fact(acc) or {}).get("credit_vnd") == int(credit) and gold_matches_source(), 180)
+
+
 @check("cp3", "1. Sửa hạn mức -> gold_version tăng và /facts đổi trong 120 giây")
 def _():
     acc, credit, _seg = pick_account()
     before, new = gold_version(), int(credit) - 10_000_000
     start = time.monotonic()
-    sql(f"UPDATE crm.accounts SET credit_vnd = {new} WHERE id = '{acc}'")
-    eventually(lambda: (fact(acc) or {}).get("credit_vnd") == new, 120)
-    expect(gold_version() > before)
-    print(f"    -> {acc}: {credit} -> {new}, gold_version {before} -> {gold_version()}, sau {time.monotonic() - start:.0f} giây")
+    try:
+        sql(f"UPDATE crm.accounts SET credit_vnd = {new} WHERE id = '{acc}'")
+        eventually(lambda: (fact(acc) or {}).get("credit_vnd") == new, 120)
+        expect(gold_version() > before)
+        print(f"    -> {acc}: {credit} -> {new}, gold_version {before} -> {gold_version()}, sau {time.monotonic() - start:.0f} giây")
+    finally:
+        restore_credit(acc, credit)
 
 
 @check("cp3", "2. Vượt trần -> contract chặn, Gold giữ nguyên, có quarantine; sửa lại -> công bố")
 def _():
     acc, credit, segment = pick_account()
     before, since = gold_version(), dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=5)
-    sql(f"UPDATE crm.accounts SET credit_vnd = {CAPS[segment] + 1_000_000} WHERE id = '{acc}'")
     try:
+        sql(f"UPDATE crm.accounts SET credit_vnd = {CAPS[segment] + 1_000_000} WHERE id = '{acc}'")
         states = eventually(lambda: contract_runs(since), 180, 5)
         expect(states["silver_to_gold"] == "upstream_failed" and states["tries"] == "1", states)
         expect(gold_version() == before and fact(acc)["credit_vnd"] == int(credit))
@@ -304,11 +312,14 @@ def _():
         out = compose("exec", "-T", "minio", "sh", "-c", 'mc alias set me http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null '
                       "&& mc ls --recursive me/lake/contracts/quarantine/cdc | tail -1")
         expect(".json" in out, "không thấy báo cáo quarantine")
+        # Gold bỏ qua bản trùng, nên cần một giá trị hợp lệ khác để kiểm tra công bố.
+        repaired = int(credit) - 5_000_000
+        sql(f"UPDATE crm.accounts SET credit_vnd = {repaired} WHERE id = '{acc}'")
+        eventually(lambda: fact(acc)["credit_vnd"] == repaired, 180)
+        expect(gold_version() > before)
+        print(f"    -> sửa lại: gold_version {before} -> {gold_version()}")
     finally:
-        sql(f"UPDATE crm.accounts SET credit_vnd = {int(credit) - 5_000_000} WHERE id = '{acc}'")
-    eventually(lambda: fact(acc)["credit_vnd"] == int(credit) - 5_000_000, 180)
-    expect(gold_version() > before)
-    print(f"    -> sửa lại: gold_version {before} -> {gold_version()}")
+        restore_credit(acc, credit)
 
 
 @check("cp3", "3. Thêm khách kèm đơn rồi xóa -> biến mất khỏi Gold và serving")
