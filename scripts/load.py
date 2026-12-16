@@ -3,11 +3,13 @@ import datetime as dt
 import json
 import math
 import random
+import secrets
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from scripts.stack import ROOT, http, scalar, sql
+from scripts.stack import ROOT, http
+from scripts.test_orders import delete_orders, insert_orders
 from scripts.verify import AGENT, eventually, gold_matches_source, login, new_thread
 from tests.acceptance import truth
 
@@ -60,34 +62,31 @@ def tools(accounts: list[dict], token: str) -> list[dict]:
 
 def same_key(account: str, token: str) -> dict:
     """20 request cùng khóa idempotency bắn cùng lúc chỉ được sinh một dòng."""
-    key, amount = f"load-{time.time_ns()}", random.randrange(10_000_000, 90_000_000, 1000) + 7
+    key, amount = secrets.token_hex(32), random.randrange(10_000_000, 90_000_000, 1000) + 7
     args = {"account_id": account, "requested_vnd": amount, "reason": "thử tải", "idempotency_key": key}
     try:
         with ThreadPoolExecutor(20) as pool:
             got = list(pool.map(lambda _i: http("POST", f"{AGENT}/tools/call", {"tool": "create_credit_request", "args": args}, token=token, timeout=60), range(20)))
-        rows = truth.requests(account, amount)
+        rows = truth.request_ids(key)
         result = {"request": 20, "http_200": sum(s == 200 for s, _ in got), "so_dong_trong_erp": len(rows)}
     finally:
-        sql(f"DELETE FROM erp.credit_requests WHERE account_id = '{account}' AND requested_vnd = {amount} AND reason = 'thử tải'")
+        truth.clean_credit_requests({key})
     print("   ", result)
     return result
 
 
 def burst(account: str) -> dict:
     """Dồn một lúc nhiều đơn vào ERP, đo tới khi Gold khớp Postgres, rồi xóa và đo lại."""
-    first = int(scalar("SELECT max(substring(id from 3)::bigint) FROM erp.orders WHERE id ~ '^O-[0-9]+$'")) + 1_000_000
-    mine = f"id IN (SELECT 'O-' || g FROM generate_series({first}, {first + ORDERS - 1}) g)"
-
-    def settle(query: str) -> float:
-        start = time.monotonic()
-        sql(query)
-        eventually(gold_matches_source, 600, 2)
-        return round(time.monotonic() - start, 1)
+    start = time.monotonic()
+    created = insert_orders(account, ORDERS, 1000000)
     try:
-        columns = f"SELECT 'O-' || g, '{account}', 1000000, 'confirmed' FROM generate_series({first}, {first + ORDERS - 1}) g"
-        added = settle(f"INSERT INTO erp.orders (id, account_id, amount_vnd, status) {columns}")
+        eventually(gold_matches_source, 600, 2)
+        added = round(time.monotonic() - start, 1)
     finally:
-        removed = settle(f"DELETE FROM erp.orders WHERE {mine}")
+        start = time.monotonic()
+        delete_orders(created)
+        eventually(gold_matches_source, 600, 2)
+        removed = round(time.monotonic() - start, 1)
     result = {"so_don": ORDERS, "giay_toi_khi_gold_khop_sau_khi_them": added, "giay_toi_khi_gold_khop_sau_khi_xoa": removed}
     print("   ", result)
     return result

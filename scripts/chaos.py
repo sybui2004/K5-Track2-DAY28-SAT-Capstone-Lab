@@ -10,7 +10,8 @@ import time
 import traceback
 
 from scripts.ctl import ALL
-from scripts.stack import ROOT, compose, http, scalar, sql
+from scripts.stack import ROOT, compose, http
+from scripts.test_orders import delete_orders, insert_orders
 from scripts.verify import AGENT, chat, eventually, expect, gold_matches_source, login, new_thread, resume
 from scripts.wait_ready import states
 from tests.acceptance import truth
@@ -122,19 +123,21 @@ def _():
 @scenario("agent-api", "agent-api chết khi yêu cầu đang chờ duyệt: duyệt sau khi sống lại, đúng một dòng")
 def _():
     a, amount, thread = customer(), 30_000_000 + int(time.time()) % 900_000 * 10, new_thread("chaos")
+    key = truth.credit_request_key(f"analyst:{thread}", a["id"], amount)
+    expect(not truth.request_ids(key), "khóa thử đã tồn tại")
     try:
         r = chat(f"Tạo yêu cầu nâng hạn mức {amount} VND cho {a['id']}, lý do thử chaos.", thread)
         expect(r["status"] == "approval_required", r)
         with Down("agent-api") as d:
             pass
         took = recovered(d, lambda: http("GET", f"{AGENT}/health", timeout=3)[0] == 200)
-        expect(not truth.requests(a["id"], amount), "đã ghi trước khi duyệt")
+        expect(not truth.request_ids(key), "đã ghi trước khi duyệt")
         status, r = resume(thread, True)
-        rows = truth.requests(a["id"], amount)
+        rows = truth.request_ids(key)
         expect(status == 200 and len(rows) == 1, (status, r, rows))
         return {"phuc_hoi_giay": took, "so_dong_trong_erp": len(rows)}
     finally:
-        sql(f"DELETE FROM erp.credit_requests WHERE account_id = '{a['id']}' AND requested_vnd = {amount}")
+        truth.clean_credit_requests({key})
 
 
 @scenario("postgres", "Postgres chết: agent không bịa, cả hệ và CDC tự phục hồi")
@@ -153,24 +156,24 @@ def _():
 def writes_survive(*down: str) -> dict:
     """Ghi đơn vào ERP trong lúc service chết; sau khi bật lại Gold phải khớp Postgres: không mất, không trùng."""
     account = truth.accounts()[0]["id"]
-    first = int(scalar("SELECT max(substring(id from 3)::bigint) FROM erp.orders WHERE id ~ '^O-[0-9]+$'")) + 1_000_000
-    span = f"generate_series({first}, {first + ORDERS - 1}) g"
+    created = []
     try:
         if down:
             with Down(*down) as d:
-                sql(f"INSERT INTO erp.orders (id, account_id, amount_vnd, status) SELECT 'O-' || g, '{account}', 1000003, 'confirmed' FROM {span}")
+                created = insert_orders(account, ORDERS, 1000003)
                 time.sleep(20)
                 expect(not gold_matches_source(), "Gold không thể đã khớp khi pipeline đứt")
             took = recovered(d, gold_matches_source, 600)
         else:
             start = time.monotonic()
-            sql(f"INSERT INTO erp.orders (id, account_id, amount_vnd, status) SELECT 'O-' || g, '{account}', 1000003, 'confirmed' FROM {span}")
+            created = insert_orders(account, ORDERS, 1000003)
             eventually(gold_matches_source, 600, 2)
             took = round(time.monotonic() - start, 1)
         return {"so_don_ghi_luc_chet": ORDERS, "gold_khop_sau_giay": took}
     finally:
-        sql(f"DELETE FROM erp.orders WHERE id IN (SELECT 'O-' || g FROM {span})")
-        eventually(gold_matches_source, 600, 2)
+        if created:
+            delete_orders(created)
+            eventually(gold_matches_source, 600, 2)
 
 
 for _name, _title in (("kafka", "Kafka"), ("connect", "Kafka Connect"), ("pipeline", "Pipeline"), ("airflow-scheduler", "Airflow scheduler"), ("minio", "MinIO")):

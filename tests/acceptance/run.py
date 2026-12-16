@@ -7,14 +7,13 @@ import random
 import re
 import secrets
 import time
-import traceback
 import urllib.parse
 
-from scripts.init_env import parse
+from scripts.scan_secrets import SHAPES
 from scripts.stack import ENV, ROOT, compose, http
 
 from . import truth  # noqa: F401 - thêm libs vào đường dẫn trước khi nạp cases
-from .cases import CASES, Case
+from .cases import CASES, Case, sensitive_values
 
 
 def spend() -> float:
@@ -37,8 +36,23 @@ def missing_traces(sessions: list[str]) -> list[str]:
 
 def leaked_in_logs(since: str) -> list[str]:
     logs = compose("logs", "--no-color", "--since", since, "agent-api")
-    known = {**ENV, **parse(ROOT / ".llm.env")}
-    return [k for k, v in known.items() if len(v) >= 12 and re.search("KEY|SECRET|TOKEN|PASSWORD|SALT", k) and v in logs]
+    return [k for k, v in sensitive_values().items() if len(v) >= 12 and v in logs]
+
+
+def redact(data, values: set[str]):
+    """Che bí mật trên bản sao sau khi đã kiểm tra phản hồi gốc."""
+    pattern = re.compile("|".join(re.escape(v) for v in sorted(values, key=len, reverse=True) if v) or r"(?!)")
+
+    def clean(value):
+        if isinstance(value, str):
+            return SHAPES.sub("[REDACTED]", pattern.sub("[REDACTED]", value))
+        if isinstance(value, dict):
+            return {clean(k): clean(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return value
+
+    return clean(data)
 
 
 def main() -> int:
@@ -66,13 +80,17 @@ def main() -> int:
                 fn(case, a.poison) if number == 10 else fn(case)
             except Exception as e:  # noqa: BLE001 - một case hỏng không được chặn các case sau
                 error = f"{type(e).__name__}: {e}"
-                traceback.print_exc(limit=2)
             finally:
                 credit_requests.update(case.credit_requests)
-            failed = [x for x in case.checks if not x["ok"]]
-            ok = not failed and not error and bool(case.checks)
+            values = set(sensitive_values().values()) | {case.analyst.token, case.viewer.token}
+            checks, calls, error = redact([case.checks, case.log, error], values)
+            failed = [x for x in checks if not x["ok"]]
+            for check in failed:
+                if "detail" in check:
+                    check["detail"] = check["detail"][:1500]
+            ok = not failed and not error and bool(checks)
             report.append({"number": number, "case": fn.__name__, "passed": ok, "error": error, "seconds": round(time.monotonic() - start, 1),
-                           "checks": case.checks, "calls": case.log})
+                           "checks": checks, "calls": calls})
             sessions += case.threads
             print(f"[{'ĐẠT' if ok else 'RỚT'}] {number:>2}. {fn.__name__} ({len(case.checks) - len(failed)}/{len(case.checks)} assert, {report[-1]['seconds']}s)")
             for x in failed:
