@@ -19,4 +19,12 @@ if [ -n "${LLM_API_BASE:-}" ]; then
   CONFIG=/tmp/config.yaml
   sed 's#^\( *\)api_key: os.environ/LLM_API_KEY#&\n\1api_base: os.environ/LLM_API_BASE#' /config/config.yaml > "$CONFIG"
 fi
+# GPT-6 Luna chỉ hỗ trợ function calling qua Chat Completions với reasoning_effort=none.
+case "$LLM_MODEL" in
+  openai/gpt-6-luna|gpt-6-luna)
+    sed '/^[[:space:]]*model: os\.environ\/LLM_MODEL$/a\
+      reasoning_effort: none' "$CONFIG" > /tmp/openai-luna-config.yaml
+    CONFIG=/tmp/openai-luna-config.yaml
+    ;;
+esac
 exec litellm --config "$CONFIG" --port 4000
