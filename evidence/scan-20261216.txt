@@ -1,0 +1,2 @@
+Đã quét 34 giá trị bí mật trên 207 file, lịch sử git và 1780 KiB log
+Không tìm thấy bí mật nào.

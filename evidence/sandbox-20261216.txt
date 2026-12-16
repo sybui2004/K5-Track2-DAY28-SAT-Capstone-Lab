@@ -1,0 +1,8 @@
+# Sandbox tích hợp trên Docker Desktop
+Kết thúc: 2026-12-16 13:23:01 +07:00
+Lệnh: .venv/Scripts/python.exe -m pytest -q --disable-warnings tests/integration/test_sandbox.py
+Image tạo từ infra/sandbox/Dockerfile: vin-day28/sandbox
+Mã thoát: 0
+
+........                                                                 [100%]
+8 passed in 29.13s

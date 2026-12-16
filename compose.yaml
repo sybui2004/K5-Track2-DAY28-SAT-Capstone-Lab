@@ -212,7 +212,9 @@ services:
     profiles: [core]
     image: ghcr.io/berriai/litellm:v1.111.0
     entrypoint: [sh, /config/entrypoint.sh]
-    env_file: [.llm.env] # chỉ service này đọc khóa mô hình
+    env_file: # chỉ service này đọc khóa mô hình; Qwen cục bộ không cần file
+      - path: .llm.env
+        required: false
     environment:
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}

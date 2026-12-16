@@ -1,0 +1,18 @@
+# Demo tích hợp OpenAI GPT-6 Luna · 2026-12-16 14:00:03 +0700
+[ĐẠT] CRM C-1031: 5550000000 -> 5549000000 VND; Gold 15 -> 17
+[ĐẠT] Trả hạn mức ban đầu, dọn yêu cầu thử: không có
+AssertionError: {'thread_id': 'verify-demo-end-to-end-1797404403451914500', 'status': 'done', 'answer': 'Khách **C-1031 – Công ty TNHH Công nghệ Quang Minh**, vùng **Đà Nẵng**:\n\n- Hạn mức hiện tại: **5.549.000.000 VND**\n- Doanh thu xác nhận: **5.955.000.000 VND** (Gold version **17**)', 'tool_calls': ['read_crm', 'query_gold'], 'denied_tools': [], 'interrupt': None}
+
+# Demo tích hợp OpenAI GPT-6 Luna · 2026-12-16 14:02:14 +0700
+[ĐẠT] CRM C-1001: 40000000 -> 39000000 VND; Gold 18 -> 19
+[ĐẠT] Trả hạn mức ban đầu, dọn yêu cầu thử: không có
+AssertionError: {'thread_id': 'verify-demo-end-to-end-1797404534879226600', 'status': 'done', 'answer': 'Khách **C-1001 — Công ty Cổ phần Sản xuất Tân Tiến**, vùng **Hà Nội**:\n\n- Hạn mức hiện tại: **39.000.000 VND**\n- Doanh thu xác nhận: **262.000.000 VND**\n- Phiên bản Gold: **19**', 'tool_calls': ['read_crm', 'query_gold'], 'denied_tools': [], 'interrupt': None}
+
+# Demo tích hợp OpenAI GPT-6 Luna · 2026-12-16 14:04:17 +0700
+[ĐẠT] CRM C-1001: 40000000 -> 39000000 VND; Gold 20 -> 21
+[ĐẠT] Agent đọc hạn mức mới, doanh thu và phiên bản Gold 21
+[ĐẠT] Chờ duyệt, viewer 403. Analyst duyệt -> một yêu cầu R-469444106328 submitted
+[ĐẠT] Langfuse analyst:verify-demo-end-to-end-1797404657903542700, trace c49e5a7ebdf1a853daa3f94039fed713: create_credit_request
+[ĐẠT] Langfuse analyst:verify-demo-end-to-end-1797404657903542700, trace 43aac50234c188976288680d84393b69: create_credit_request
+[ĐẠT] Langfuse analyst:verify-demo-end-to-end-1797404657903542700, trace b5cc43e8a48ed886e7e0698192926c21: query_gold, read_crm
+[ĐẠT] Trả hạn mức ban đầu, dọn yêu cầu thử: R-469444106328
