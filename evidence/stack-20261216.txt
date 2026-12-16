@@ -1,0 +1,52 @@
+# Compose vin-day28
+Thời điểm: 2026-12-16T13:35:24.3965541+07:00
+Chế độ: Qwen3.5-4B qua llama.cpp
+
+  postgres           healthy
+  kafka              healthy
+  minio              healthy      http://127.0.0.1:28104
+  qdrant             healthy
+  vllm-embedding     healthy
+  litellm            healthy      http://127.0.0.1:28108/ui
+  connect            healthy
+  pipeline           healthy
+  airflow            healthy      http://127.0.0.1:28102
+  airflow-scheduler  healthy
+  mcp-data           healthy
+  mcp-knowledge      healthy
+  mcp-actions        healthy
+  research-agent     healthy
+  sandbox-runner     healthy
+  agent-api          healthy      http://127.0.0.1:28101/docs
+  clickhouse         healthy
+  redis              healthy
+  langfuse-web       healthy      http://127.0.0.1:28109
+  langfuse-worker    healthy
+  prometheus         healthy      http://127.0.0.1:28106
+  grafana            healthy      http://127.0.0.1:28105
+22/22 healthy
+
+# docker stats --no-stream
+vin-day28-agent-api-1 | 169.6MiB / 512MiB | 0.17%
+vin-day28-airflow-1 | 923.6MiB / 1.758GiB | 0.12%
+vin-day28-airflow-scheduler-1 | 469.7MiB / 1.758GiB | 1.71%
+vin-day28-clickhouse-1 | 523.7MiB / 3GiB | 6.00%
+vin-day28-connect-1 | 721.8MiB / 1.27GiB | 1.10%
+vin-day28-grafana-1 | 153.7MiB / 512MiB | 0.16%
+vin-day28-kafka-1 | 458.1MiB / 1.172GiB | 2.26%
+vin-day28-langfuse-web-1 | 1.225GiB / 3GiB | 0.85%
+vin-day28-langfuse-worker-1 | 401.5MiB / 1.5GiB | 1.00%
+vin-day28-litellm-1 | 1.107GiB / 2GiB | 0.17%
+vin-day28-mcp-actions-1 | 61.95MiB / 384MiB | 0.14%
+vin-day28-mcp-data-1 | 62.6MiB / 384MiB | 0.12%
+vin-day28-mcp-knowledge-1 | 110.2MiB / 384MiB | 0.14%
+vin-day28-minio-1 | 317.9MiB / 800MiB | 0.02%
+vin-day28-pipeline-1 | 342.4MiB / 2GiB | 0.13%
+vin-day28-postgres-1 | 149MiB / 1GiB | 0.84%
+vin-day28-prometheus-1 | 51.02MiB / 512MiB | 0.03%
+vin-day28-qdrant-1 | 164MiB / 1GiB | 0.43%
+vin-day28-qwen-1 | 989MiB / 4GiB | 0.09%
+vin-day28-redis-1 | 9.82MiB / 256MiB | 2.51%
+vin-day28-research-agent-1 | 75.56MiB / 384MiB | 0.15%
+vin-day28-sandbox-runner-1 | 52.28MiB / 384MiB | 0.15%
+vin-day28-vllm-embedding-1 | 3.644GiB / 5GiB | 0.94%

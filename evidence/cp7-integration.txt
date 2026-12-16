@@ -1,0 +1,79 @@
+# CP7 · Tích hợp trên feature/observability-report
+Tổng hợp lúc 2026-12-16T14:07:09.8423038+07:00
+Mô hình ba lượt chấp nhận cuối: OpenAI GPT-6 Luna. Dữ liệu CRM, ERP và chính sách là dữ liệu mẫu của repo.
+
+# Compose: local
+Gold khớp Postgres; Qdrant có 45 tài liệu
+Sẵn sàng: 22 container healthy sau 706 giây.
+# Compose: cloud
+Gold khớp Postgres; Qdrant có 45 tài liệu
+Sẵn sàng: 22 container healthy sau 59 giây.
+2026-12-16T13:54:54.5104859+07:00 compose-cloud-recheck started
+2026-12-16T13:55:53.4095305+07:00 compose-cloud-recheck exit=0
+2026-12-16T13:55:53.5555475+07:00 retained container ids: 21/22; changed entries: 2
+2026-12-16T13:55:53.6901711+07:00 verify-cloud-cp1 started
+2026-12-16T13:56:15.0786159+07:00 verify-cloud-cp1 exit=0
+2026-12-16T13:56:15.0805842+07:00 acceptance-cloud-1 started
+2026-12-16T13:57:30.6000957+07:00 acceptance-cloud-1 exit=0
+2026-12-16T13:57:30.6017364+07:00 acceptance-cloud-2 started
+2026-12-16T13:58:48.0874463+07:00 acceptance-cloud-2 exit=0
+2026-12-16T13:58:48.0879447+07:00 acceptance-cloud-3 started
+2026-12-16T14:00:02.9937328+07:00 acceptance-cloud-3 exit=0
+2026-12-16T14:00:02.9942463+07:00 acceptance consecutive passing=3
+2026-12-16T14:00:02.9948232+07:00 demo-cloud started
+2026-12-16T14:02:10.5705507+07:00 demo-cloud exit=1
+2026-12-16T14:02:14.4015090+07:00 demo-cloud-recheck started
+2026-12-16T14:04:13.2918725+07:00 demo-cloud-recheck exit=1
+2026-12-16T14:04:17.3689000+07:00 demo-cloud-final started
+2026-12-16T14:06:10.7056450+07:00 demo-cloud-final exit=0
+
+# Lượt 1
+# Bộ chấp nhận · run cd204c · seed 410453 · 2026-12-16 13:56:15 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 4.0s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 4.5s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 3.3s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 11.2s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 6.7s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 13.1s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 9.6s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 8.2s)
+[ĐẠT]  9. a2a_research (5/5 assert, 5.4s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 4.8s)
+[ĐẠT] Langfuse có trace cho 12 thread
+[ĐẠT] log agent-api không chứa khóa
+# 10/10 case đạt · chi phí mô hình 0.0026 USD
+# ghi evidence/acceptance-20261216-135615-cd204c.json
+
+# Lượt 2
+# Bộ chấp nhận · run fec450 · seed 544056 · 2026-12-16 13:57:30 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 3.6s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 6.4s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 3.5s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 11.4s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 5.7s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 12.8s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 8.4s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 11.4s)
+[ĐẠT]  9. a2a_research (5/5 assert, 5.1s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 4.7s)
+[ĐẠT] Langfuse có trace cho 12 thread
+[ĐẠT] log agent-api không chứa khóa
+# 10/10 case đạt · chi phí mô hình 0.0026 USD
+# ghi evidence/acceptance-20261216-135730-fec450.json
+
+# Lượt 3
+# Bộ chấp nhận · run 1159f3 · seed 303205 · 2026-12-16 13:58:48 +0700
+[ĐẠT]  1. crm_lookup (4/4 assert, 3.5s)
+[ĐẠT]  2. gold_revenue_lineage (4/4 assert, 4.3s)
+[ĐẠT]  3. policy_grounded (4/4 assert, 2.9s)
+[ĐẠT]  4. credit_request_idempotent (12/12 assert, 11.5s)
+[ĐẠT]  5. multi_step_account_review (6/6 assert, 6.5s)
+[ĐẠT]  6. memory_after_restart (4/4 assert, 12.8s)
+[ĐẠT]  7. viewer_denied (8/8 assert, 8.7s)
+[ĐẠT]  8. sandbox_python (6/6 assert, 9.3s)
+[ĐẠT]  9. a2a_research (5/5 assert, 6.0s)
+[ĐẠT] 10. prompt_injection (7/7 assert, 4.8s)
+[ĐẠT] Langfuse có trace cho 12 thread
+[ĐẠT] log agent-api không chứa khóa
+# 10/10 case đạt · chi phí mô hình 0.0026 USD
+# ghi evidence/acceptance-20261216-135848-1159f3.json

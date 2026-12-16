@@ -1,0 +1,11 @@
+# Xác minh OpenAI GPT-6 Luna
+Bắt đầu chuyển LiteLLM: 2026-12-16T13:42:44.4525467+07:00
+Gọi trực tiếp Chat Completions bước đầu:
+gpt-6-luna: HTTP 200, Chat Completions tool calling OK, 139 tokens.
+ Container vin-day28-litellm-1 Recreate
+ Container vin-day28-litellm-1 Recreated
+ Container vin-day28-litellm-1 Starting
+ Container vin-day28-litellm-1 Started
+LiteLLM healthy: 2026-12-16T13:43:11.0789733+07:00
+Gọi function qua alias llm, để LiteLLM chèn reasoning_effort:
+gpt-6-luna: HTTP 200, Chat Completions tool calling OK, 139 tokens.
