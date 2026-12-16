@@ -1,5 +1,6 @@
 """Điều khiển cả hệ: python -m scripts.ctl up|stop|status|reseed|reset. Makefile gọi vào đây. Chỉ dùng thư viện chuẩn."""
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -21,7 +22,8 @@ def step(text: str) -> None:
 
 def prepare() -> None:
     """Mọi thứ phải có trước khi đụng tới container. Sai thì dừng ngay, kèm cách sửa."""
-    init_env.ensure_llm(init_env.ROOT / ".env", init_env.ROOT / ".llm.env")
+    if os.environ.get("LOCAL_LLM") != "1":
+        init_env.ensure_llm(init_env.ROOT / ".env", init_env.ROOT / ".llm.env")
     info = subprocess.run(["docker", "info", "--format", "{{.MemTotal}}"], capture_output=True, text=True)
     if info.returncode or not info.stdout.strip().isdigit():
         raise SystemExit("Docker chưa chạy. Hãy mở Docker Desktop (hoặc dịch vụ docker) rồi chạy lại.")
