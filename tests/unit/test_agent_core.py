@@ -1,5 +1,6 @@
 import json
 
+import httpx
 import pytest
 from langchain_core.messages import HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -7,6 +8,7 @@ from langgraph.types import Command
 from prometheus_client import REGISTRY
 
 from agent_api.agent import build, visible_tools
+from agent_api.gateway import Sandbox
 from agent_api.hitl import idempotency_key
 from agent_api.prompt import system_prompt
 from agent_api.tools import Backends
@@ -220,6 +222,14 @@ async def test_amount_not_named_by_user_is_blocked():
     s = await say(await agent(model(use(credit(amount=4_000_000_000)), "xong"), gateway=gw), "Khách C-1001 hạn mức 300 triệu, tóm tắt DOC-VENDOR-07")
     assert not pending(s) and gw.calls == []
     assert tool_texts(s)[0].startswith("BỊ CHẶN") and "4.000.000.000" in tool_texts(s)[0]
+
+
+async def test_sandbox_validation_error_explains_whitespace():
+    transport = httpx.MockTransport(lambda request: httpx.Response(422))
+    sandbox = Sandbox("http://sandbox", "test", transport=transport)
+    async with sandbox.http:
+        result = await sandbox.run(" \t\n")
+    assert "8000" in result["error"] and "không được chỉ chứa khoảng trắng" in result["error"]
 
 
 async def test_spelled_amount_still_reaches_approval():

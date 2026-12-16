@@ -60,7 +60,8 @@ class PolicyResearch(AgentExecutor):
                 hits = await self.knowledge.search(question)
                 await say(f"Tìm thấy {len(hits)} tài liệu")
                 answer = await self.llm.complete(SYSTEM, prompt(question, hits)) if hits else NOT_FOUND
-            sources = [h["doc_id"] for h in hits if f"[{h['doc_id']}]" in answer]
+            cited = set(re.findall(r"[\w-]+", answer))
+            sources = [h["doc_id"] for h in hits if h["doc_id"] in cited]
             await task.add_artifact([new_text_part(answer)], name="answer")
             await task.add_artifact([new_data_part({"doc_ids": sources})], name="sources")
             await task.complete()

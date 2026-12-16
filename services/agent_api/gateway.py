@@ -62,7 +62,7 @@ class Sandbox:
     async def run(self, code: str) -> dict:
         r = await self.http.post("/run", json={"code": code})
         if r.status_code == 422:
-            return {"error": "Mã phải dài từ 1 đến 8000 ký tự."}
+            return {"error": "Mã phải dài từ 1 đến 8000 ký tự và không được chỉ chứa khoảng trắng."}
         r.raise_for_status()
         return r.json()
 

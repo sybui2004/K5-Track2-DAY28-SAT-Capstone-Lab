@@ -66,6 +66,17 @@ def test_success_has_answer_and_only_cited_sources():
     assert out["sources"]["data"] == {"doc_ids": ["DOC-CREDIT-01"]}
 
 
+@pytest.mark.parametrize("answer, expected", [
+    ("[DOC-CREDIT-01, DOC-VENDOR-07]", ["DOC-CREDIT-01", "DOC-VENDOR-07"]),
+    ("(DOC-CREDIT-01)", ["DOC-CREDIT-01"]),
+    ("[DOC-CREDIT-01-A, X-DOC-VENDOR-07]", []),
+])
+def test_sources_match_complete_document_ids(answer, expected):
+    with client(llm=FakeLlm(answer)) as c:
+        task = ask(c).json()["result"]["task"]
+    assert artifacts(task)["sources"]["data"] == {"doc_ids": expected}
+
+
 def test_citation_does_not_match_a_shorter_document_id():
     with client(llm=FakeLlm("[DOC-CREDIT-010] [DOC-VENDOR-07]")) as c:
         task = ask(c).json()["result"]["task"]
