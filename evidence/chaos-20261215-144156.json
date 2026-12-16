@@ -1,0 +1,30 @@
+{
+ "started_at": "2026-12-15T14:41:56.035142+07:00",
+ "dat": 2,
+ "tong": 2,
+ "kich_ban": [
+  {
+   "kich_ban": "postgres",
+   "mo_ta": "Postgres chết: agent không bịa, cả hệ và CDC tự phục hồi",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 0.0,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_chat_giay": 6.7,
+   "ca_22_healthy_giay": 13.5,
+   "cdc": {
+    "so_don_ghi_luc_chet": 200,
+    "gold_khop_sau_giay": 40.0
+   }
+  },
+  {
+   "kich_ban": "kafka",
+   "mo_ta": "Kafka chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 573.0
+  }
+ ]
+}

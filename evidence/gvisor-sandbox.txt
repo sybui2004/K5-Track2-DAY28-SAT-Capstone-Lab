@@ -1,0 +1,15 @@
+# Sandbox chạy bằng gVisor · 2026-12-15 16:01:48 +0700
+# Docker riêng trong container tạm trên Docker Desktop (WSL2). Cùng image và cùng code với sandbox-runner.
+runsc version release-20261207.4
+kernel máy chủ: 6.18.58.1-microsoft-standard-WSL2
+runtime tự chọn: runsc
+kernel sandbox thấy: 4.19.0-gvisor | runtime runsc | 0.77 giây
+test_sandbox.py::test_sum_and_unicode PASSED                             [ 12%]
+test_sandbox.py::test_error_is_reported PASSED                           [ 25%]
+test_sandbox.py::test_network_and_root_write_fail PASSED                 [ 37%]
+test_sandbox.py::test_tmp_is_writable_but_not_executable PASSED          [ 50%]
+test_sandbox.py::test_infinite_loop_times_out PASSED                     [ 62%]
+test_sandbox.py::test_infinite_print_is_truncated PASSED                 [ 75%]
+test_sandbox.py::test_memory_bomb_sets_oom PASSED                        [ 87%]
+test_sandbox.py::test_fork_bomb_is_contained PASSED                      [100%]
+============================== 8 passed in 12.81s ==============================
