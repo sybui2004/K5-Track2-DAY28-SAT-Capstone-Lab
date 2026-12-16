@@ -1,0 +1,12 @@
+# CP6 · 2026-12-16 15:37:38 +0700
+[ĐẠT] Prometheus: 11/11 target up (0.0s)
+    -> alert đang bật: [('PipelineErrors', 'contract'), ('PipelineErrors', 'gold')]
+[ĐẠT] SLO: promtool test rules đạt; Prometheus đã nạp và đánh giá được luật (2.2s)
+    -> analyst:verify-trace-1797410260633655200 [('AGENT', 'agent-chat'), ('CHAIN', 'model'), ('CHAIN', 'tools'), ('GENERATION', 'ChatOpenAI'), ('GENERATION', 'litellm_request'), ('SPAN', 'agent-chat'), ('SPAN', 'raw_gen_ai_request'), ('TOOL', 'query_gold')]
+    -> LiteLLM trong cùng trace: 1 lần gọi mô hình
+[ĐẠT] Langfuse: một trace agent-chat đúng session, có span công cụ và phần của LiteLLM (traceparent); không lộ bí mật (7.3s)
+[ĐẠT] Log của mọi service không chứa bí mật nào (0.5s)
+    -> 20 panel
+[ĐẠT] Grafana: dashboard nạp từ file, ít nhất 12 panel, mọi truy vấn có dữ liệu (0.3s)
+[ĐẠT] Dừng pipeline -> ScrapeDown bật; bật lại -> tắt (107.9s)
+# 6/6 đạt

@@ -1,0 +1,13 @@
+# CP2 · 2026-12-16 15:32:57 +0700
+    -> [200, 2000, 300] seed=28 sha256=4a708e07773c2009aba082afb100f7d6cba24c436419d19d5d44601e22263d6d bỏ qua: đã có dữ liệu | số khách, đơn khác bản sinh: 2 0
+[RỚT] Seed xác định: sinh 2 lần cùng checksum; dữ liệu trong Postgres đúng bằng dữ liệu sinh ra: AssertionError: 2 0
+[ĐẠT] Connector và task RUNNING (0.0s)
+[ĐẠT] REST API của Connect không lộ mật khẩu CDC (0.0s)
+    -> vin.crm.accounts: 227 sự kiện, nguồn 200 dòng
+    -> vin.erp.orders: 2012 sự kiện, nguồn 2000 dòng
+    -> vin.erp.credit_requests: 322 sự kiện, nguồn 300 dòng
+[ĐẠT] Ba topic có ít nhất số sự kiện bằng số dòng nguồn (snapshot đủ) (5.9s)
+    -> C-1001 40000000 -> 39000000
+[ĐẠT] Sửa credit_vnd một khách -> sự kiện op=u trong 10 giây (6.4s)
+[ĐẠT] Replication slot vẫn tiến khi nguồn nhàn rỗi (48.2s)
+# 5/6 đạt

@@ -1,0 +1,114 @@
+{
+ "started_at": "2026-12-16T15:45:11.778756+07:00",
+ "dat": 11,
+ "tong": 11,
+ "kich_ban": [
+  {
+   "kich_ban": "langfuse",
+   "mo_ta": "Langfuse chết: chat vẫn đúng và không chậm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 3.6,
+    "tra_loi": "C-1082 — Công ty TNHH MTV In ấn Hưng Thịnh, vùng Bình Dương: hạn mức tín dụng hiện tại là **250.000.000 VND**."
+   },
+   "phuc_hoi_giay": 18.8
+  },
+  {
+   "kich_ban": "qdrant",
+   "mo_ta": "Qdrant chết: câu hỏi chính sách báo không tra được, câu hỏi CRM vẫn đúng",
+   "dat": true,
+   "chinh_sach": {
+    "http": 200,
+    "giay": 11.3,
+    "tra_loi": "Công cụ tra cứu chính sách đang gặp lỗi nên tôi chưa xác định được trần hạn mức tín dụng của phân khúc SME."
+   },
+   "crm": {
+    "http": 200,
+    "giay": 3.0,
+    "tra_loi": "C-1074 — Công ty TNHH In ấn Nam Sơn, vùng Bình Dương: hạn mức tín dụng hiện tại là **500.000.000 VND**."
+   },
+   "phuc_hoi_giay": 3.6
+  },
+  {
+   "kich_ban": "mcp-data",
+   "mo_ta": "mcp-data chết: không bịa số, phục hồi không cần khởi động lại gì thêm",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 200,
+    "giay": 27.7,
+    "tra_loi": "Không thể tra cứu hạn mức hiện tại của C-1140 do công cụ CRM gặp lỗi kết nối."
+   },
+   "phuc_hoi_giay": 2.9
+  },
+  {
+   "kich_ban": "litellm",
+   "mo_ta": "LiteLLM chết: trả lỗi rõ ràng, không treo tới hết 120 giây",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 16.6,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_giay": 24.1
+  },
+  {
+   "kich_ban": "agent-api",
+   "mo_ta": "agent-api chết khi yêu cầu đang chờ duyệt: duyệt sau khi sống lại, đúng một dòng",
+   "dat": true,
+   "phuc_hoi_giay": 3.1,
+   "so_dong_trong_erp": 1
+  },
+  {
+   "kich_ban": "postgres",
+   "mo_ta": "Postgres chết: agent không bịa, cả hệ và CDC tự phục hồi",
+   "dat": true,
+   "trong_luc_chet": {
+    "http": 503,
+    "giay": 30.0,
+    "tra_loi": "{'detail': 'Trợ lý tạm thời không trả lời được (mô hình hoặc gateway lỗi). Hãy thử lại sau.'}"
+   },
+   "phuc_hoi_chat_giay": 14.2,
+   "ca_22_healthy_giay": 19.8,
+   "cdc": {
+    "so_don_ghi_luc_chet": 200,
+    "gold_khop_sau_giay": 64.8
+   }
+  },
+  {
+   "kich_ban": "kafka",
+   "mo_ta": "Kafka chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 93.3
+  },
+  {
+   "kich_ban": "connect",
+   "mo_ta": "Kafka Connect chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 32.5
+  },
+  {
+   "kich_ban": "pipeline",
+   "mo_ta": "Pipeline chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 32.9
+  },
+  {
+   "kich_ban": "airflow-scheduler",
+   "mo_ta": "Airflow scheduler chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 28.8
+  },
+  {
+   "kich_ban": "minio",
+   "mo_ta": "MinIO chết trong lúc có 200 đơn mới: không mất, không trùng",
+   "dat": true,
+   "so_don_ghi_luc_chet": 200,
+   "gold_khop_sau_giay": 31.1
+  }
+ ]
+}

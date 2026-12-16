@@ -1,0 +1,14 @@
+# CP1 · 2026-12-16 15:32:35 +0700
+[ĐẠT] Postgres sẵn sàng, wal_level=logical, có extension vector (0.6s)
+[ĐẠT] Đủ 5 database và 7 vai trò (0.5s)
+[ĐẠT] agent_app chỉ đọc, và chỉ INSERT được erp.credit_requests (0.3s)
+[ĐẠT] Qdrant từ chối khi thiếu api-key, nhận khi có (0.0s)
+[ĐẠT] MinIO có 3 bucket (0.3s)
+[ĐẠT] LiteLLM: liveliness OK, khóa sai bị từ chối 401 (0.1s)
+    -> day28-1797409957548329200
+[ĐẠT] Chat qua alias llm trả lời được (3.5s)
+[ĐẠT] embed trả vector 384 chiều; khóa pipeline không gọi được llm (0.1s)
+    -> đã chi 0.018018685 USD
+[ĐẠT] LiteLLM xuất metrics và ghi nhận hoạt động của khóa agent (0.1s)
+[ĐẠT] vllm-embedding chỉ LiteLLM nhìn thấy, không ra được Internet (16.6s)
+# 10/10 đạt

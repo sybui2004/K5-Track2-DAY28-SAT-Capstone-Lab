@@ -27,6 +27,32 @@ Lần dựng lại khi chuyển sang GPT-6 Luna đạt **22/22 healthy sau 59 gi
 
 ## 4. Kết quả kiểm thử
 
+### Kiểm thử lại sau PR #5 ngày 16/12
+
+Nhóm chạy trên mã `c298b10` với GPT-6 Luna và sandbox `runc`. [Nhật ký đối chiếu](../evidence/pr5-retest/checks.txt) ghi thời gian theo UTC+7. Các số đo bên dưới tách riêng với lần tích hợp trước và bản demo ngày 15/12.
+
+| Phạm vi | Kết quả | Bằng chứng |
+|---|---|---|
+| Unit và tích hợp Docker | 323 đạt, gồm 9 bài hồi quy mới | [pytest](../evidence/pr5-retest/pytest.txt) |
+| CP1–CP6 | Lượt đầu đạt 41/42. CP2 phát hiện 2 hạn mức sai so với seed 28 | [CP1](../evidence/pr5-retest/cp1-core.txt) · [CP2](../evidence/pr5-retest/cp2-cdc.txt) · [CP3](../evidence/pr5-retest/cp3-lakehouse.txt) · [CP4](../evidence/pr5-retest/cp4-gateway.txt) · [CP5](../evidence/pr5-retest/cp5-agent.txt) · [CP6](../evidence/pr5-retest/cp6-observability.txt) |
+| Acceptance | 10/10, seed 402677, đủ trace cho 12 hội thoại. LiteLLM ghi nhận 0,0029 USD riêng cho lượt này | [JSON e5ee08](../evidence/acceptance-20261216-153938-e5ee08.json) |
+| Thử tải | 450/450 lượt đọc CRM và 80/80 lượt chat đúng. 20 yêu cầu đồng thời cùng khóa tạo đúng một dòng ERP | [JSON thử tải](../evidence/load-20261216-154110.json) |
+| Chaos | 11/11, gồm cả lần khởi động lại agent khi đang chờ duyệt và 5 kịch bản ghi 200 đơn trong thời gian gián đoạn | [JSON chaos](../evidence/chaos-20261216-154511.json) |
+
+**CP2 đạt 6/6 khi chạy lại, tổng hợp CP1–CP6 đạt 42/42.** [Log CP3 trước bản sửa](../evidence/cp3-lakehouse.txt) ghi nhận hai khách bị thay đổi hạn mức. Sau khi đối chiếu với seed 28, nhóm hoàn trả C-1132 từ 300 lên 310 triệu đồng và C-1014 từ 235 lên 240 triệu đồng. [Lần kiểm tra lại CP2](../evidence/pr5-retest/cp2-after-repair.txt) không còn chênh lệch khách hay đơn hàng. Nhóm chỉ chạy lại CP2 sau bước hoàn trả.
+
+Khi chạy CP3, nhóm kích hoạt thêm các lượt DAG `cdc_lakehouse`. Thử tải và chaos dùng lịch mặc định. Ở mức 20 lượt chat đồng thời, p95 là 9,72 giây. Sau khi thêm 5.000 đơn, Gold khớp nguồn sau 26,8 giây. Sau khi xóa lô này, Gold khớp lại sau 60 giây.
+
+Ở kịch bản Postgres, chat phục hồi sau 14,2 giây và cả 22 container khỏe sau 19,8 giây. Nhóm ghi 200 đơn sau khi Postgres phục hồi và chờ 64,8 giây để Gold khớp nguồn. Với 5 dịch vụ còn lại dưới đây, nhóm ghi đơn trong lúc dịch vụ dừng và tính thời gian từ khi bật lại.
+
+| Dịch vụ | Kafka | Kafka Connect | Pipeline | Airflow scheduler | MinIO |
+|---|---:|---:|---:|---:|---:|
+| Giây tới khi Gold khớp nguồn | 93,3 | 32,5 | 32,9 | 28,8 | 31,1 |
+
+Phép đo Gold so sánh số khách, tổng hạn mức và tổng doanh thu xác nhận. Sau mỗi nhóm kiểm thử, nhóm đối chiếu SHA-256 của dữ liệu sắp theo ID với mốc trước khi chạy. Cả 200 khách CRM (bỏ qua thời gian cập nhật), 2.000 đơn, 300 yêu cầu ERP và 200 dòng serving (bỏ qua phiên bản Gold) đều khớp. Phép so cuối lượt xác nhận việc dọn dữ liệu, chưa xác minh từng ID đơn trong Gold khi thử tải.
+
+### Lần tích hợp trước PR #5
+
 | Kiểm thử | Kết quả | Bằng chứng |
 |---|---|---|
 | Unit test, gồm `promtool test rules` | 306 đạt, mã thoát 0 | [Log unit test](../evidence/unit-20261216.txt) |
@@ -126,7 +152,7 @@ Sổ chi phí LiteLLM của lần tích hợp ghi nhận **0,01814817 USD** cho 
 
 Kết quả của lần chạy trên nhánh này được ghi trong `evidence/`. Bản demo ngày 15/12 dùng OpenRouter và ghi nhận 42/42 kiểm tra CP1–CP6, ba lượt 10/10, 11 target và 20 panel có dữ liệu. [Báo cáo demo](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/blob/bae501a/submission/REPORT.md) · [Log CP7 của demo](https://github.com/sybui2004/K5-Track2-DAY28-SAT-Capstone-Lab/blob/bae501a/evidence/cp7-integration.txt)
 
-Sandbox trên máy tích hợp chạy `runc` cứng hóa. Kết quả gVisor, thử tải và chaos ở [mục 13](#13-phần-làm-thêm) là số liệu ngày 15/12 và chưa được chạy lại trên bản tích hợp. gVisor mới được thử riêng với sandbox, chưa chạy cùng cả 22 container. Bộ biến thể ẩn của giảng viên chưa được cung cấp cho nhóm.
+Sandbox trên máy tích hợp chạy `runc` cứng hóa. Các bảng thử tải và chaos ở [mục 13](#13-phần-làm-thêm) giữ số liệu demo ngày 15/12. Kết quả chạy lại ngày 16/12 nằm ở [mục 4](#4-kết-quả-kiểm-thử). gVisor mới được thử riêng với sandbox, chưa chạy cùng cả 22 container. Bộ biến thể ẩn của giảng viên chưa được cung cấp cho nhóm.
 
 ## 11. Đóng góp từng thành viên
 

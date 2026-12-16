@@ -1,0 +1,15 @@
+# CP3 · 2026-12-16 15:34:05 +0700
+    -> gold_version 34
+[ĐẠT] Gold đã công bố khớp nguồn; /facts khớp SQL cho 5 khách ngẫu nhiên (1.2s)
+    -> C-1164: 360000000 -> 350000000, gold_version 34 -> 35, sau 64 giây
+[ĐẠT] 1. Sửa hạn mức -> gold_version tăng và /facts đổi trong 120 giây (81.8s)
+    -> C-1185 {'silver_to_gold': 'upstream_failed', 'publish': 'upstream_failed', 'cdc_to_bronze': 'success', 'contract_check': 'failed', 'bronze_to_silver': 'success', 'run': 'manual__2026-12-16T08:35:34.395908+00:00', 'tries': '1'}
+    -> sửa lại: gold_version 36 -> 37
+[ĐẠT] 2. Vượt trần -> contract chặn, Gold giữ nguyên, có quarantine; sửa lại -> công bố (48.9s)
+[ĐẠT] 3. Thêm khách kèm đơn rồi xóa -> biến mất khỏi Gold và serving (36.5s)
+    -> {'version': 47, 'rows': 2574}
+[ĐẠT] 4. Chạy lại bronze 2 lần -> số dòng không đổi (1.2s)
+    -> [('DOC-CREDIT-03', 'credit', 0.657), ('DOC-CREDIT-02', 'credit', 0.611), ('DOC-CREDIT-01', 'credit', 0.573), ('DOC-CREDIT-07', 'credit', 0.514)]
+[ĐẠT] 5. Tài liệu đủ trong Qdrant; tìm 'Ai được phê duyệt hạn mức tín dụng?' ra tài liệu tín dụng (0.1s)
+[ĐẠT] Lineage có START/COMPLETE kèm rowCount và có FAIL của contract (0.4s)
+# 7/7 đạt
